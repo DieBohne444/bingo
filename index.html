@@ -594,7 +594,7 @@
   }
 
   /* BINGO Banner bei Gewinnreihe */
- .bingo-banner {
+  .bingo-banner {
     position: absolute;
     top: 50%;
     left: 50%;
@@ -974,7 +974,7 @@
   const displayTitle = document.getElementById('displayTitle');
   const bingoGrid = document.getElementById('bingoGrid');
   const bingoBanner = document.getElementById('bingoBanner');
-  const bingoBanner = document.getElementById('bingoCard');
+  const bingoCard = document.getElementById('bingoCard');
   const errorBox = document.getElementById('errorBox');
   const toastEl = document.getElementById('toast');
   const themeToggleBtn = document.getElementById('themeToggleBtn');
@@ -1067,7 +1067,8 @@
       confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
     }
   }
- function getBingoLabel(winCount) {
+
+  function getBingoLabel(winCount) {
     const labels = [
       '',
       '🎉 BINGO! 🎉',
@@ -1300,6 +1301,8 @@
     state.cells = found.pool.slice(0, 16);
     state.marked = Array(16).fill(false);
     previousWinCount = 0;
+    bingoBanner.classList.remove('visible');
+    bingoCard.classList.remove('locked');
 
     applyCardColor(found.color || DEFAULT_COLOR);
     renderCard(true);
@@ -1517,9 +1520,7 @@
     return svg;
   }
 
-  function updateWinningHighlights  if (checkCelebration && completedLines.length > previousWinCount) {
-      triggerBingoCelebration(completedLines.length);
-    } {
+  function updateWinningHighlights(checkCelebration = false) {
     const completedLines = getCompletedLines(state.marked);
     const winningIndices = new Set(completedLines.flat());
 
@@ -1529,7 +1530,7 @@
     });
 
     if (checkCelebration && completedLines.length > previousWinCount) {
-      triggerBingoCelebration();
+      triggerBingoCelebration(completedLines.length);
     }
     previousWinCount = completedLines.length;
   }
