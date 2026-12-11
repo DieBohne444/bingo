@@ -318,6 +318,7 @@
   }
 
   input[type="text"],
+  input[type="number"],
   textarea,
   select {
     width: 100%;
@@ -332,17 +333,85 @@
   }
 
   textarea {
-    min-height: 155px;
+    min-height: 145px;
     resize: vertical;
     line-height: 1.42;
   }
 
   input[type="text"]:focus,
+  input[type="number"]:focus,
   textarea:focus,
   select:focus {
     outline: none;
     border-color: var(--bingo-red);
     box-shadow: 0 0 0 3px rgba(209, 27, 27, 0.18);
+  }
+
+  /* Spielfeldgröße Segmented Control */
+  .size-toggle-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .size-toggle-btn {
+    border: 1px solid var(--input-border);
+    background: var(--btn-out-bg);
+    color: var(--btn-sec-text);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .size-toggle-btn:hover {
+    background: var(--btn-out-hover);
+  }
+
+  .size-toggle-btn.active {
+    background: var(--bingo-red);
+    color: #ffffff;
+    border-color: var(--bingo-red);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+  }
+
+  /* Schriftgröße Steuerung */
+  .font-size-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .font-size-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--bingo-red);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  .font-size-num-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .font-size-num-wrap input[type="number"] {
+    width: 64px;
+    padding: 6px 8px;
+    text-align: center;
+    font-size: 0.85rem;
+  }
+
+  .btn-reset-font {
+    padding: 6px 10px !important;
+    font-size: 0.78rem !important;
+    border-radius: 8px !important;
   }
 
   /* Farbauswahl */
@@ -577,7 +646,7 @@
   .bingo-card {
     position: relative;
     width: 100%;
-    max-width: 430px;
+    max-width: 440px;
     background-color: var(--bingo-red);
     border: 4px solid var(--bingo-red);
     border-bottom: 6px solid var(--bingo-red-dark);
@@ -587,7 +656,11 @@
     user-select: none;
     display: flex;
     flex-direction: column;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, max-width 0.2s ease;
+  }
+
+  .bingo-card.is-5x5 {
+    max-width: 500px;
   }
 
   body.obs-mode .bingo-card {
@@ -596,7 +669,7 @@
   }
 
   .card-header {
-    padding: 4px 6px 28px 6px;
+    padding: 4px 6px 26px 6px;
     text-align: center;
   }
 
@@ -648,10 +721,10 @@
     pointer-events: none;
   }
 
-  /* 4x4 Raster */
+  /* Dynamisches 4x4 oder 5x5 Raster */
   .grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(var(--grid-cols, 4), 1fr);
     gap: 2.5px;
     background-color: var(--bingo-red-dark);
     border: 2.5px solid var(--bingo-red-dark);
@@ -666,7 +739,7 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 6px 5px;
+    padding: 5px 4px;
     cursor: pointer;
     overflow: hidden;
     transition: background-color 0.12s ease;
@@ -694,13 +767,26 @@
     background-color: #fff9db;
   }
 
+  .cell.is-joker {
+    background-color: #fff3bf;
+    cursor: default;
+  }
+
+  .cell.is-joker:hover {
+    background-color: #fff3bf;
+  }
+
+  .cell.bingo-line.is-joker {
+    background-color: #ffe066;
+  }
+
   .cell-label {
     position: relative;
     z-index: 1;
     color: var(--bingo-text-red);
     font-weight: 700;
-    font-size: clamp(0.78rem, 1.9vw, 0.96rem);
-    line-height: 1.16;
+    font-size: var(--cell-font-size, clamp(0.78rem, 1.9vw, 0.96rem));
+    line-height: 1.15;
     letter-spacing: 0.02em;
     text-transform: uppercase;
     overflow-wrap: break-word;
@@ -714,8 +800,12 @@
     transition: opacity 0.15s ease, color 0.2s ease;
   }
 
-  .cell.marked .cell-label {
-    opacity: 0.42;
+  .bingo-card.is-5x5 .cell-label {
+    font-size: var(--cell-font-size, clamp(0.66rem, 1.5vw, 0.84rem));
+  }
+
+  .cell.marked:not(.is-joker) .cell-label {
+    opacity: 0.45;
   }
 
   /* Markantes, handgezeichnetes schwarzes X Overlay */
@@ -733,7 +823,7 @@
     filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
   }
 
-  .cell.marked .x-mark {
+  .cell.marked:not(.is-joker) .x-mark {
     opacity: 1;
     transform: scale(1) rotate(0deg);
   }
@@ -817,10 +907,35 @@
         </div>
       </div>
 
+      <!-- Spielfeldgröße (4x4 / 5x5) -->
+      <div class="field-group">
+        <label>Spielfeldgröße</label>
+        <div class="size-toggle-group" role="group" aria-label="Spielfeldgröße wählen">
+          <button type="button" class="size-toggle-btn active" id="size4Btn" data-size="4">4×4 (16 Felder)</button>
+          <button type="button" class="size-toggle-btn" id="size5Btn" data-size="5">5×5 (24 + Joker)</button>
+        </div>
+      </div>
+
       <!-- Kartentitel -->
       <div class="field-group">
         <label for="cardTitleInput">Kartentitel</label>
         <input type="text" id="cardTitleInput" maxlength="24" value="MINI-BINGO" placeholder="MINI-BINGO">
+      </div>
+
+      <!-- Schriftgröße auf der Karte -->
+      <div class="field-group">
+        <label for="fontSizeSlider">
+          <span>Schriftgröße auf der Karte</span>
+          <span class="badge-count" id="fontSizeModeLabel">Auto</span>
+        </label>
+        <div class="font-size-row">
+          <input type="range" id="fontSizeSlider" min="10" max="28" step="1" value="15" aria-label="Schriftgröße Schieberegler">
+          <div class="font-size-num-wrap">
+            <input type="number" id="fontSizeNumber" min="8" max="36" step="1" placeholder="Auto" aria-label="Schriftgröße in Pixel">
+            <span>px</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-reset-font" id="resetFontSizeBtn" title="Automatische Schriftgröße wiederherstellen">Auto</button>
+        </div>
       </div>
 
       <!-- Individuelle Farb-Wahl -->
@@ -843,11 +958,11 @@
       <!-- Begriffsliste -->
       <div class="field-group">
         <label for="termsInput">
-          <span>Begriffe (1 pro Zeile, mind. 16)</span>
+          <span id="termsLabelText">Begriffe (1 pro Zeile, mind. 16)</span>
           <span class="badge-count" id="termCountBadge">0 Begriffe</span>
         </label>
-        <textarea id="termsInput" spellcheck="false" placeholder="Gib hier mindestens 16 Begriffe ein (1 pro Zeile)&#10;oder klicke unten auf „Standard-Design“..."></textarea>
-        <div class="hint">Die ersten 16 Begriffe bilden die Karte – oder klicke auf „Zufällig mischen“.</div>
+        <textarea id="termsInput" spellcheck="false" placeholder="Gib hier deine Begriffe ein (1 pro Zeile)&#10;oder klicke unten auf „Standard-Begriffe“..."></textarea>
+        <div class="hint" id="termsHintText">Die ersten 16 Begriffe bilden die Karte – oder klicke auf „Zufällig mischen“.</div>
       </div>
 
       <div id="errorBox" role="status" aria-live="polite"></div>
@@ -863,7 +978,7 @@
           📋 Reihenfolge übernehmen
         </button>
         <button type="button" class="btn btn-outline" id="resetDefaultBtn">
-          ↺ Standard-Design
+          ↺ Standard-Begriffe
         </button>
 
         <button type="button" class="btn btn-obs btn-full" id="enterObsBtn">
@@ -880,9 +995,9 @@
 
       <div class="obs-info-box">
         <strong>So funktioniert die Live-Fernsteuerung mit OBS:</strong>
-        1. Klicke auf <b>„OBS-Link kopieren“</b> und füge diese URL in OBS als <b>Browser-Quelle</b> ein (Breite: <code>460</code>, Höhe: <code>540</code>).<br>
-        2. Sobald OBS die Seite lädt, wechselt die Anzeige oben auf <b>„OBS verbunden“</b>.<br>
-        3. Alles, was du hier auf der Webseite klickst, mischst oder änderst, passiert sofort live in OBS! (Über <b>„Fernsteuerungs-Link“</b> kannst du die Karte auch vom Handy steuern.)
+        1. Klicke auf <b>„OBS-Link kopieren“</b> und füge diese URL in OBS als <b>Browser-Quelle</b> ein (Breite: <code>520</code>, Höhe: <code>600</code>).<br>
+        2. Sobald OBS die Seite lädt, wechselt die Anzeige oben auf <b>„OBS / Gerät live“</b>.<br>
+        3. Alles, was du hier auf der Webseite klickst, mischst oder änderst, passiert sofort live in OBS!
       </div>
     </section>
 
@@ -893,11 +1008,11 @@
         <header class="card-header">
           <h2 id="displayTitle">MINI-BINGO</h2>
         </header>
-        <div class="grid" id="bingoGrid" role="grid" aria-label="4 mal 4 Bingo Spielfeld">
-          <!-- 16 Kacheln werden per JavaScript gerendert -->
+        <div class="grid" id="bingoGrid" role="grid" aria-label="Bingo Spielfeld">
+          <!-- Kacheln werden per JavaScript gerendert -->
         </div>
       </article>
-      <div class="stage-hint">💡 Tipp: Klicke auf ein beliebiges Feld, um ein schwarzes X zu setzen. Bei 4 in einer Reihe gibt es Konfetti!</div>
+      <div class="stage-hint">💡 Tipp: Klicke auf ein beliebiges Feld, um ein schwarzes X zu setzen. Bei einer kompletten Reihe gibt es Konfetti!</div>
     </section>
   </main>
 
@@ -946,13 +1061,15 @@
   // =========================================================
   // KONSTANTEN & STANDARDWERTE
   // =========================================================
-  const STORAGE_KEY = 'obs_mini_bingo_state_v4';
+  const STORAGE_KEY = 'obs_mini_bingo_state_v5';
   const ROOM_STORAGE_KEY = 'obs_mini_bingo_room_id_v1';
   const PRESETS_STORAGE_KEY = 'obs_mini_bingo_presets_v1';
   const THEME_STORAGE_KEY = 'obs_mini_bingo_theme_v1';
-  const CHANNEL_NAME = 'obs_mini_bingo_sync_channel_v4';
+  const CHANNEL_NAME = 'obs_mini_bingo_sync_channel_v5';
   const PEER_PREFIX = 'diebohne444-minibingo-';
   const DEFAULT_COLOR = '#d11b1b';
+  const JOKER_LABEL = '★ JOKER ★';
+  const JOKER_INDEX_5X5 = 12;
 
   const DEFAULT_TERMS = [
     'SCHNEE UND EIS',
@@ -970,26 +1087,52 @@
     'VOGEL',
     'QUALM BEIM BREMSEN',
     'ÜBERHOLT IN KURVE',
-    'WARNBLINKER'
+    'WARNBLINKER',
+    'DRÄNGLER',
+    'GEISTERFAHRER',
+    'ROTLICHTBLITZER',
+    'HUPKONZERT',
+    'REIFENPLATZER',
+    'LADUNG VERLOREN',
+    'STAUENDE',
+    'POLIZEI VOR ORT'
   ];
 
-  // Alle 10 möglichen Gewinnlinien im 4x4-Raster
-  const WIN_LINES = [
-    [0, 1, 2, 3],
-    [4, 5, 6, 7],
-    [8, 9, 10, 11],
-    [12, 13, 14, 15],
-    [0, 4, 8, 12],
-    [1, 5, 9, 13],
-    [2, 6, 10, 14],
-    [3, 7, 11, 15],
-    [0, 5, 10, 15],
-    [3, 6, 9, 12]
-  ];
+  // Gewinnlinien für 4x4 (10 Linien) und 5x5 (12 Linien)
+  const WIN_LINES_MAP = {
+    4: [
+      [0, 1, 2, 3],
+      [4, 5, 6, 7],
+      [8, 9, 10, 11],
+      [12, 13, 14, 15],
+      [0, 4, 8, 12],
+      [1, 5, 9, 13],
+      [2, 6, 10, 14],
+      [3, 7, 11, 15],
+      [0, 5, 10, 15],
+      [3, 6, 9, 12]
+    ],
+    5: [
+      [0, 1, 2, 3, 4],
+      [5, 6, 7, 8, 9],
+      [10, 11, 12, 13, 14],
+      [15, 16, 17, 18, 19],
+      [20, 21, 22, 23, 24],
+      [0, 5, 10, 15, 20],
+      [1, 6, 11, 16, 21],
+      [2, 7, 12, 17, 22],
+      [3, 8, 13, 18, 23],
+      [4, 9, 14, 19, 24],
+      [0, 6, 12, 18, 24],
+      [4, 8, 12, 16, 20]
+    ]
+  };
 
   // DOM-Referenzen
   const titleInput = document.getElementById('cardTitleInput');
   const termsInput = document.getElementById('termsInput');
+  const termsLabelText = document.getElementById('termsLabelText');
+  const termsHintText = document.getElementById('termsHintText');
   const termCountBadge = document.getElementById('termCountBadge');
   const displayTitle = document.getElementById('displayTitle');
   const bingoGrid = document.getElementById('bingoGrid');
@@ -1006,10 +1149,18 @@
   const confettiCanvas = document.getElementById('confettiCanvas');
   const syncBadge = document.getElementById('syncBadge');
   const syncText = document.getElementById('syncText');
+  const size4Btn = document.getElementById('size4Btn');
+  const size5Btn = document.getElementById('size5Btn');
+  const fontSizeSlider = document.getElementById('fontSizeSlider');
+  const fontSizeNumber = document.getElementById('fontSizeNumber');
+  const fontSizeModeLabel = document.getElementById('fontSizeModeLabel');
+  const resetFontSizeBtn = document.getElementById('resetFontSizeBtn');
 
   const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
 
   let state = {
+    gridSize: 4, // 4 = 4x4, 5 = 5x5
+    fontSize: null, // null = Auto, oder Zahl in px
     title: 'MINI-BINGO',
     color: DEFAULT_COLOR,
     pool: [],
@@ -1022,6 +1173,81 @@
   let bannerTimeout = null;
   let roomId = '';
   let isObsMode = false;
+
+  // =========================================================
+  // HILFSFUNKTIONEN FÜR GRID-GRÖSSE & JOKER
+  // =========================================================
+  function getRequiredTermCount(size = state.gridSize) {
+    return size === 5 ? 24 : 16;
+  }
+
+  function getTotalCellCount(size = state.gridSize) {
+    return size === 5 ? 25 : 16;
+  }
+
+  function isJokerCell(index, size = state.gridSize) {
+    return size === 5 && index === JOKER_INDEX_5X5;
+  }
+
+  function buildCellsFromTerms(termsList, size = state.gridSize) {
+    if (size === 4) {
+      return termsList.slice(0, 16);
+    }
+    // 5x5: 24 Begriffe + automatischer Joker in der Mitte (Index 12)
+    const picked = termsList.slice(0, 24);
+    const cells = [];
+    let termCursor = 0;
+    for (let i = 0; i < 25; i++) {
+      if (i === JOKER_INDEX_5X5) {
+        cells.push(JOKER_LABEL);
+      } else {
+        cells.push(picked[termCursor++] || '');
+      }
+    }
+    return cells;
+  }
+
+  function buildInitialMarkedArray(size = state.gridSize) {
+    const total = getTotalCellCount(size);
+    const arr = Array(total).fill(false);
+    if (size === 5) {
+      arr[JOKER_INDEX_5X5] = true;
+    }
+    return arr;
+  }
+
+  function applyGridSizeUI() {
+    const size = state.gridSize === 5 ? 5 : 4;
+    const req = getRequiredTermCount(size);
+
+    bingoCard.classList.toggle('is-5x5', size === 5);
+    bingoGrid.style.setProperty('--grid-cols', String(size));
+
+    size4Btn.classList.toggle('active', size === 4);
+    size5Btn.classList.toggle('active', size === 5);
+
+    termsLabelText.textContent = `Begriffe (1 pro Zeile, mind. ${req})`;
+    termsHintText.textContent = size === 5
+      ? 'Die ersten 24 Begriffe + Joker in der Mitte bilden die Karte – oder „Zufällig mischen“.'
+      : 'Die ersten 16 Begriffe bilden die Karte – oder klicke auf „Zufällig mischen“.';
+
+    updateTermCountBadge();
+  }
+
+  function applyFontSizeUI() {
+    const px = Number(state.fontSize);
+    if (px && px >= 8 && px <= 36) {
+      bingoCard.style.setProperty('--cell-font-size', `${px}px`);
+      fontSizeSlider.value = Math.min(28, Math.max(10, px));
+      fontSizeNumber.value = px;
+      fontSizeModeLabel.textContent = `${px} px`;
+    } else {
+      bingoCard.style.removeProperty('--cell-font-size');
+      fontSizeSlider.value = state.gridSize === 5 ? 13 : 15;
+      fontSizeNumber.value = '';
+      fontSizeModeLabel.textContent = 'Auto';
+    }
+  }
 
   // =========================================================
   // PEERJS ECHTZEIT-SYNCHRONISATION (WEBSEITE <-> OBS)
@@ -1079,21 +1305,39 @@
     });
   }
 
+  function normalizeIncomingState(raw) {
+    const size = raw.gridSize === 5 ? 5 : 4;
+    const total = getTotalCellCount(size);
+    const cells = Array.isArray(raw.cells) && raw.cells.length === total
+      ? raw.cells.slice(0, total)
+      : Array(total).fill('');
+    const marked = Array.isArray(raw.marked) && raw.marked.length === total
+      ? raw.marked.map(Boolean)
+      : buildInitialMarkedArray(size);
+
+    if (size === 5) {
+      cells[JOKER_INDEX_5X5] = JOKER_LABEL;
+      marked[JOKER_INDEX_5X5] = true;
+    }
+
+    return {
+      gridSize: size,
+      fontSize: (typeof raw.fontSize === 'number' && raw.fontSize >= 8 && raw.fontSize <= 36) ? raw.fontSize : null,
+      title: typeof raw.title === 'string' ? raw.title : 'MINI-BINGO',
+      color: typeof raw.color === 'string' ? raw.color : DEFAULT_COLOR,
+      pool: Array.isArray(raw.pool) ? raw.pool : [],
+      cells,
+      marked,
+      updatedAt: raw.updatedAt || Date.now()
+    };
+  }
+
   function applyIncomingState(incomingState) {
-    if (!incomingState || !Array.isArray(incomingState.cells) || incomingState.cells.length !== 16) return;
+    if (!incomingState || !Array.isArray(incomingState.cells)) return;
     if (incomingState.updatedAt && state.updatedAt && incomingState.updatedAt <= state.updatedAt) return;
 
-    const oldWins = getCompletedLines(state.marked).length;
-    state = {
-      title: typeof incomingState.title === 'string' ? incomingState.title : 'MINI-BINGO',
-      color: typeof incomingState.color === 'string' ? incomingState.color : DEFAULT_COLOR,
-      pool: Array.isArray(incomingState.pool) ? incomingState.pool : [],
-      cells: incomingState.cells.slice(0, 16),
-      marked: Array.isArray(incomingState.marked) && incomingState.marked.length === 16
-        ? incomingState.marked.map(Boolean)
-        : Array(16).fill(false),
-      updatedAt: incomingState.updatedAt || Date.now()
-    };
+    const oldWins = getCompletedLines(state.marked, state.gridSize).length;
+    state = normalizeIncomingState(incomingState);
 
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1167,7 +1411,6 @@
 
     const hostPeerId = PEER_PREFIX + roomId;
 
-    // Im Steuerungsmodus versuchen wir, die feste Host-ID des Raums zu übernehmen
     if (!isObsMode) {
       peer = new Peer(hostPeerId, { debug: 0 });
 
@@ -1180,7 +1423,6 @@
       });
 
       peer.on('error', (err) => {
-        // Falls bereits ein anderes Steuerungs-Tab/Handy Host ist, verbinden wir uns als Client damit
         if (err && err.type === 'unavailable-id') {
           peer.destroy();
           peer = new Peer({ debug: 0 });
@@ -1193,7 +1435,6 @@
         }
       });
     } else {
-      // OBS-Modus verbindet sich als Empfänger (Client) mit der Raum-Host-ID
       peer = new Peer({ debug: 0 });
 
       peer.on('open', () => {
@@ -1283,6 +1524,10 @@
   }
 
   function getBingoLabel(winCount) {
+    const maxLines = state.gridSize === 5 ? 12 : 10;
+    if (winCount >= maxLines) {
+      return '👑 FULL HOUSE! 👑';
+    }
     const labels = [
       '',
       '🎉 BINGO! 🎉',
@@ -1294,7 +1539,8 @@
       '🌟 SIEBENFACH-BINGO! 🌟',
       '💎 ACHTFACH-BINGO! 💎',
       '🏆 NEUNFACH-BINGO! 🏆',
-      '👑 FULL HOUSE! 👑'
+      '🔥 ZEHN-FACH-BINGO! 🔥',
+      '⚡ ELF-FACH-BINGO! ⚡'
     ];
     return labels[winCount] || `🎉 ${winCount}× BINGO! 🎉`;
   }
@@ -1311,8 +1557,9 @@
     }, 3200);
   }
 
-  function getCompletedLines(markedArr) {
-    return WIN_LINES.filter((line) => line.every((idx) => markedArr[idx] && Boolean(state.cells[idx])));
+  function getCompletedLines(markedArr, size = state.gridSize) {
+    const lines = WIN_LINES_MAP[size] || WIN_LINES_MAP[4];
+    return lines.filter((line) => line.every((idx) => markedArr[idx] && Boolean(state.cells[idx])));
   }
 
   // =========================================================
@@ -1359,18 +1606,79 @@
   });
 
   // =========================================================
+  // SPIELFELDGRÖSSE & SCHRIFTGRÖSSE EVENTS
+  // =========================================================
+  function switchGridSize(newSize) {
+    if (newSize !== 4 && newSize !== 5) return;
+    if (state.gridSize === newSize) return;
+
+    state.gridSize = newSize;
+    const req = getRequiredTermCount(newSize);
+    const terms = parseTermsFromTextarea();
+
+    if (terms.length >= req) {
+      errorBox.textContent = '';
+      state.pool = terms;
+      state.cells = buildCellsFromTerms(terms, newSize);
+    } else {
+      const total = getTotalCellCount(newSize);
+      state.cells = Array(total).fill('');
+      if (newSize === 5) {
+        state.cells[JOKER_INDEX_5X5] = JOKER_LABEL;
+      }
+    }
+
+    state.marked = buildInitialMarkedArray(newSize);
+    previousWinCount = 0;
+    bingoBanner.classList.remove('visible');
+    bingoCard.classList.remove('locked');
+
+    renderCard(false, false);
+    persistAndBroadcast();
+    showToast(`Spielfeld auf ${newSize}×${newSize} umgestellt!`);
+  }
+
+  size4Btn.addEventListener('click', () => switchGridSize(4));
+  size5Btn.addEventListener('click', () => switchGridSize(5));
+
+  fontSizeSlider.addEventListener('input', () => {
+    state.fontSize = Number(fontSizeSlider.value);
+    applyFontSizeUI();
+    persistAndBroadcast();
+  });
+
+  fontSizeNumber.addEventListener('input', () => {
+    const val = parseInt(fontSizeNumber.value, 10);
+    if (!fontSizeNumber.value) {
+      state.fontSize = null;
+    } else if (!isNaN(val)) {
+      state.fontSize = Math.max(8, Math.min(36, val));
+    }
+    applyFontSizeUI();
+    persistAndBroadcast();
+  });
+
+  resetFontSizeBtn.addEventListener('click', () => {
+    state.fontSize = null;
+    applyFontSizeUI();
+    persistAndBroadcast();
+  });
+
+  // =========================================================
   // URL-CODIERUNG (KARTENDATEN & RAUM-ID IN URL SPEICHERN)
   // =========================================================
   function encodeStateToUrlParam(currentState) {
     try {
-      const hasContent = currentState.cells.some(Boolean) || currentState.pool.length > 0;
-      if (!hasContent && ((currentState.title || '').trim() === '' || currentState.title === 'MINI-BINGO') && currentState.color === DEFAULT_COLOR) {
+      const hasContent = currentState.cells.some((c, idx) => Boolean(c) && !isJokerCell(idx, currentState.gridSize)) || currentState.pool.length > 0;
+      if (!hasContent && ((currentState.title || '').trim() === '' || currentState.title === 'MINI-BINGO') && currentState.color === DEFAULT_COLOR && currentState.gridSize === 4 && !currentState.fontSize) {
         return '';
       }
       const payload = JSON.stringify({
+        g: currentState.gridSize || 4,
+        f: currentState.fontSize || null,
         t: (currentState.title || '').trim() || 'MINI-BINGO',
         k: currentState.color || DEFAULT_COLOR,
-        c: currentState.cells.slice(0, 16),
+        c: currentState.cells,
         p: currentState.pool
       });
       const bytes = new TextEncoder().encode(payload);
@@ -1395,12 +1703,18 @@
       }
       const jsonStr = new TextDecoder().decode(bytes);
       const parsed = JSON.parse(jsonStr);
-      if (parsed && Array.isArray(parsed.c) && parsed.c.length === 16) {
+      const size = parsed.g === 5 ? 5 : 4;
+      const total = getTotalCellCount(size);
+      if (parsed && Array.isArray(parsed.c) && parsed.c.length === total) {
+        const cells = parsed.c.slice(0, total);
+        if (size === 5) cells[JOKER_INDEX_5X5] = JOKER_LABEL;
         return {
+          gridSize: size,
+          fontSize: (typeof parsed.f === 'number' && parsed.f >= 8 && parsed.f <= 36) ? parsed.f : null,
           title: typeof parsed.t === 'string' ? parsed.t : 'MINI-BINGO',
           color: typeof parsed.k === 'string' ? parsed.k : DEFAULT_COLOR,
-          cells: parsed.c.slice(0, 16),
-          pool: Array.isArray(parsed.p) ? parsed.p : parsed.c.filter(Boolean)
+          cells,
+          pool: Array.isArray(parsed.p) ? parsed.p : parsed.c.filter((v, idx) => Boolean(v) && !isJokerCell(idx, size))
         };
       }
     } catch (e) {}
@@ -1447,6 +1761,8 @@
     {
       id: 'builtin_dashcam',
       name: '🚗 Dashcam / Verkehr (Standard)',
+      gridSize: 4,
+      fontSize: null,
       title: 'MINI-BINGO',
       color: '#d11b1b',
       pool: [...DEFAULT_TERMS]
@@ -1510,10 +1826,13 @@
     if (!found) return;
 
     errorBox.textContent = '';
+    const size = found.gridSize === 5 ? 5 : state.gridSize;
+    state.gridSize = size;
+    state.fontSize = typeof found.fontSize === 'number' ? found.fontSize : null;
     state.title = found.title || 'MINI-BINGO';
     state.pool = [...found.pool];
-    state.cells = found.pool.slice(0, 16);
-    state.marked = Array(16).fill(false);
+    state.cells = buildCellsFromTerms(found.pool, size);
+    state.marked = buildInitialMarkedArray(size);
     previousWinCount = 0;
     bingoBanner.classList.remove('visible');
     bingoCard.classList.remove('locked');
@@ -1525,9 +1844,10 @@
   });
 
   document.getElementById('savePresetBtn').addEventListener('click', () => {
+    const req = getRequiredTermCount();
     const terms = parseTermsFromTextarea();
-    if (terms.length < 16) {
-      errorBox.textContent = `Für eine Vorlage werden mindestens 16 Begriffe benötigt (aktuell: ${terms.length}).`;
+    if (terms.length < req) {
+      errorBox.textContent = `Für eine ${state.gridSize}×${state.gridSize}-Vorlage werden mindestens ${req} Begriffe benötigt (aktuell: ${terms.length}).`;
       return;
     }
     errorBox.textContent = '';
@@ -1542,6 +1862,8 @@
     const presetObj = {
       id: existingIdx >= 0 ? userPresets[existingIdx].id : 'user_' + Date.now(),
       name: cleanName,
+      gridSize: state.gridSize,
+      fontSize: state.fontSize,
       title: (state.title || '').trim() || 'MINI-BINGO',
       color: state.color || DEFAULT_COLOR,
       pool: terms
@@ -1642,9 +1964,10 @@
   }
 
   function updateTermCountBadge() {
+    const req = getRequiredTermCount();
     const terms = parseTermsFromTextarea();
     termCountBadge.textContent = `${terms.length} ${terms.length === 1 ? 'Begriff' : 'Begriffe'}`;
-    termCountBadge.style.color = terms.length < 16 ? '#e04848' : 'var(--text-muted)';
+    termCountBadge.style.color = terms.length < req ? '#e04848' : 'var(--text-muted)';
   }
 
   function shuffleArray(arr) {
@@ -1675,11 +1998,13 @@
       const fromUrl = decodeStateFromUrlParam(urlCardParam);
       if (fromUrl) {
         state = {
+          gridSize: fromUrl.gridSize,
+          fontSize: fromUrl.fontSize,
           title: fromUrl.title,
           color: fromUrl.color,
           pool: fromUrl.pool,
           cells: fromUrl.cells,
-          marked: Array(16).fill(false),
+          marked: buildInitialMarkedArray(fromUrl.gridSize),
           updatedAt: Date.now()
         };
         return;
@@ -1690,18 +2015,9 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.cells) && parsed.cells.length === 16) {
-          state = {
-            title: typeof parsed.title === 'string' ? parsed.title : 'MINI-BINGO',
-            color: typeof parsed.color === 'string' ? parsed.color : DEFAULT_COLOR,
-            pool: Array.isArray(parsed.pool) ? parsed.pool : [],
-            cells: parsed.cells.slice(0, 16),
-            marked: Array.isArray(parsed.marked) && parsed.marked.length === 16
-              ? parsed.marked.map(Boolean)
-              : Array(16).fill(false),
-            updatedAt: parsed.updatedAt || Date.now()
-          };
-          previousWinCount = getCompletedLines(state.marked).length;
+        if (parsed && Array.isArray(parsed.cells)) {
+          state = normalizeIncomingState(parsed);
+          previousWinCount = getCompletedLines(state.marked, state.gridSize).length;
           return;
         }
       }
@@ -1735,7 +2051,7 @@
   }
 
   function updateWinningHighlights(checkCelebration = false) {
-    const completedLines = getCompletedLines(state.marked);
+    const completedLines = getCompletedLines(state.marked, state.gridSize);
     const winningIndices = new Set(completedLines.flat());
 
     const cellButtons = bingoGrid.querySelectorAll('.cell');
@@ -1753,6 +2069,8 @@
     const effectiveTitle = (state.title || '').trim() || 'MINI-BINGO';
     displayTitle.textContent = effectiveTitle;
     applyCardColor(state.color || DEFAULT_COLOR);
+    applyGridSizeUI();
+    applyFontSizeUI();
 
     if (syncInputs) {
       titleInput.value = state.title;
@@ -1763,23 +2081,36 @@
     bingoGrid.replaceChildren();
 
     state.cells.forEach((term, index) => {
-      const isEmpty = !term;
+      const isJoker = isJokerCell(index, state.gridSize);
+      const isEmpty = !term && !isJoker;
+      const isVisuallyMarked = !isJoker && Boolean(state.marked[index] && !isEmpty);
+
       const cellBtn = document.createElement('button');
       cellBtn.type = 'button';
-      cellBtn.className = 'cell' + (isEmpty ? ' is-empty' : '') + (state.marked[index] && !isEmpty ? ' marked' : '');
+      cellBtn.className = 'cell'
+        + (isEmpty ? ' is-empty' : '')
+        + (isJoker ? ' is-joker' : '')
+        + (isVisuallyMarked ? ' marked' : '');
       cellBtn.setAttribute('role', 'gridcell');
-      cellBtn.setAttribute('aria-pressed', state.marked[index] && !isEmpty ? 'true' : 'false');
-      cellBtn.setAttribute('aria-label', isEmpty ? 'Leeres Feld' : `${term}${state.marked[index] ? ' (markiert)' : ''}`);
+      cellBtn.setAttribute('aria-pressed', (isJoker || isVisuallyMarked) ? 'true' : 'false');
+      cellBtn.setAttribute(
+        'aria-label',
+        isJoker
+          ? 'Joker-Feld (zählt automatisch als erfüllt)'
+          : (isEmpty ? 'Leeres Feld' : `${term}${isVisuallyMarked ? ' (markiert)' : ''}`)
+      );
 
       const labelSpan = document.createElement('span');
       labelSpan.className = 'cell-label';
-      labelSpan.textContent = term;
+      labelSpan.textContent = isJoker ? JOKER_LABEL : term;
 
       cellBtn.appendChild(labelSpan);
-      cellBtn.appendChild(createHandDrawnXSvg());
+      if (!isJoker) {
+        cellBtn.appendChild(createHandDrawnXSvg());
+      }
 
       cellBtn.addEventListener('click', () => {
-        if (!term) return;
+        if (isEmpty || isJoker) return;
         state.marked[index] = !state.marked[index];
         cellBtn.classList.toggle('marked', state.marked[index]);
         cellBtn.setAttribute('aria-pressed', state.marked[index] ? 'true' : 'false');
@@ -1804,22 +2135,23 @@
     updateTermCountBadge();
     const terms = parseTermsFromTextarea();
     state.pool = terms;
-    if (terms.length >= 16) {
+    if (terms.length >= getRequiredTermCount()) {
       errorBox.textContent = '';
     }
     persistAndBroadcast();
   });
 
   document.getElementById('shuffleBtn').addEventListener('click', () => {
+    const req = getRequiredTermCount();
     const terms = parseTermsFromTextarea();
-    if (terms.length < 16) {
-      errorBox.textContent = `Bitte gib mindestens 16 unterschiedliche Begriffe ein (aktuell: ${terms.length}).`;
+    if (terms.length < req) {
+      errorBox.textContent = `Bitte gib mindestens ${req} unterschiedliche Begriffe ein (aktuell: ${terms.length}).`;
       return;
     }
     errorBox.textContent = '';
     state.pool = terms;
-    state.cells = shuffleArray(terms).slice(0, 16);
-    state.marked = Array(16).fill(false);
+    state.cells = buildCellsFromTerms(shuffleArray(terms), state.gridSize);
+    state.marked = buildInitialMarkedArray(state.gridSize);
     previousWinCount = 0;
     bingoBanner.classList.remove('visible');
     bingoCard.classList.remove('locked');
@@ -1829,15 +2161,16 @@
   });
 
   document.getElementById('applyOrderBtn').addEventListener('click', () => {
+    const req = getRequiredTermCount();
     const terms = parseTermsFromTextarea();
-    if (terms.length < 16) {
-      errorBox.textContent = `Bitte gib mindestens 16 unterschiedliche Begriffe ein (aktuell: ${terms.length}).`;
+    if (terms.length < req) {
+      errorBox.textContent = `Bitte gib mindestens ${req} unterschiedliche Begriffe ein (aktuell: ${terms.length}).`;
       return;
     }
     errorBox.textContent = '';
     state.pool = terms;
-    state.cells = terms.slice(0, 16);
-    state.marked = Array(16).fill(false);
+    state.cells = buildCellsFromTerms(terms, state.gridSize);
+    state.marked = buildInitialMarkedArray(state.gridSize);
     previousWinCount = 0;
     bingoBanner.classList.remove('visible');
     bingoCard.classList.remove('locked');
@@ -1847,13 +2180,13 @@
   });
 
   document.getElementById('clearMarksBtn').addEventListener('click', () => {
-    state.marked = Array(16).fill(false);
+    state.marked = buildInitialMarkedArray(state.gridSize);
     previousWinCount = 0;
     bingoBanner.classList.remove('visible');
     bingoCard.classList.remove('locked');
     renderCard(false, false);
     persistAndBroadcast();
-    showToast('Alle X-Markierungen entfernt.');
+    showToast(state.gridSize === 5 ? 'Alle X entfernt (Joker bleibt aktiv).' : 'Alle X-Markierungen entfernt.');
   });
 
   document.getElementById('resetDefaultBtn').addEventListener('click', () => {
@@ -1861,15 +2194,15 @@
     state.title = 'MINI-BINGO';
     state.color = DEFAULT_COLOR;
     state.pool = [...DEFAULT_TERMS];
-    state.cells = [...DEFAULT_TERMS];
-    state.marked = Array(16).fill(false);
+    state.cells = buildCellsFromTerms(DEFAULT_TERMS, state.gridSize);
+    state.marked = buildInitialMarkedArray(state.gridSize);
     previousWinCount = 0;
     bingoBanner.classList.remove('visible');
     bingoCard.classList.remove('locked');
     presetSelect.value = 'builtin_dashcam';
     renderCard(true, false);
     persistAndBroadcast();
-    showToast('Standard-Design geladen!');
+    showToast('Standard-Begriffe geladen!');
   });
 
   document.getElementById('enterObsBtn').addEventListener('click', () => {
@@ -1936,3 +2269,4 @@
 </script>
 </body>
 </html>
+
