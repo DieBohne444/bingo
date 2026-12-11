@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OBS MINI-BINGO Overlay &amp; Steuerung</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root {
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -245,15 +246,28 @@
     gap: 6px;
     font-size: 0.75rem;
     font-weight: 600;
-    color: #157347;
-    background: #e6f4ea;
-    border: 1px solid #bce3c8;
+    color: #b45309;
+    background: #fef3c7;
+    border: 1px solid #fde68a;
     padding: 4px 9px;
     border-radius: 999px;
     white-space: nowrap;
+    transition: all 0.2s ease;
+  }
+
+  .sync-badge.connected {
+    color: #157347;
+    background: #e6f4ea;
+    border-color: #bce3c8;
   }
 
   html.dark-mode .sync-badge {
+    color: #fbbf24;
+    background: rgba(217, 119, 6, 0.16);
+    border-color: rgba(251, 191, 36, 0.32);
+  }
+
+  html.dark-mode .sync-badge.connected {
     color: #5cd696;
     background: rgba(25, 135, 84, 0.16);
     border-color: rgba(92, 214, 150, 0.32);
@@ -263,8 +277,12 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #198754;
+    background: #d97706;
     animation: pulse 2s infinite;
+  }
+
+  .sync-badge.connected .sync-dot {
+    background: #198754;
   }
 
   @keyframes pulse {
@@ -781,12 +799,12 @@
     <section class="control-panel" aria-label="Bingo Steuerung">
       <div class="panel-header">
         <h1>🎲 OBS MINI-BINGO</h1>
-        <span class="sync-badge" title="Änderungen werden live zwischen Tabs und OBS synchronisiert">
-          <span class="sync-dot"></span> Live-Sync aktiv
+        <span class="sync-badge" id="syncBadge" title="Status der Live-Fernsteuerung zu OBS">
+          <span class="sync-dot"></span> <span id="syncText">Warte auf OBS…</span>
         </span>
       </div>
       <p class="panel-sub">
-        Gib eigene Begriffe ein oder lade die Standard-Begriffe. Klicke auf ein Feld, um es mit einem schwarzen <strong>X</strong> zu markieren!
+        Steuere deine Karte hier (oder vom Smartphone) – jede Änderung wird live an OBS übertragen!
       </p>
 
       <!-- Preset-Speicher -->
@@ -852,19 +870,19 @@
           📺 OBS-Modus aktivieren (Steuerung ausblenden)
         </button>
 
-        <button type="button" class="btn btn-outline" id="copyObsUrlBtn" title="Kopiert den OBS-Link inklusive aller Kartendaten">
+        <button type="button" class="btn btn-outline" id="copyObsUrlBtn" title="Kopiert den Live-Sync-Link für OBS">
           🔗 OBS-Link kopieren
         </button>
-        <button type="button" class="btn btn-outline" id="copyShareUrlBtn" title="Kopiert einen Link zum Teilen deiner aktuellen Karte">
-          📤 Karten-Link teilen
+        <button type="button" class="btn btn-outline" id="copyRemoteUrlBtn" title="Kopiert den Fernsteuerungs-Link für Handy/Zweitgerät">
+          📱 Fernsteuerungs-Link
         </button>
       </div>
 
       <div class="obs-info-box">
-        <strong>So bindest du die Karte in OBS Studio ein:</strong>
-        1. Klicke auf <b>„OBS-Link kopieren“</b> – Titel, Farbe &amp; Begriffe werden direkt im Link gespeichert (<code>?obs=1&amp;c=...</code>).<br>
-        2. Füge in OBS eine <b>Browser-Quelle</b> hinzu (Breite: <code>460</code>, Höhe: <code>540</code>) und füge die kopierte URL ein.<br>
-        3. Klicke in OBS auf <b>„Interagieren“</b>, um Felder live im Stream mit einem <b>X</b> abzuhaken!
+        <strong>So funktioniert die Live-Fernsteuerung mit OBS:</strong>
+        1. Klicke auf <b>„OBS-Link kopieren“</b> und füge diese URL in OBS als <b>Browser-Quelle</b> ein (Breite: <code>460</code>, Höhe: <code>540</code>).<br>
+        2. Sobald OBS die Seite lädt, wechselt die Anzeige oben auf <b>„OBS verbunden“</b>.<br>
+        3. Alles, was du hier auf der Webseite klickst, mischst oder änderst, passiert sofort live in OBS! (Über <b>„Fernsteuerungs-Link“</b> kannst du die Karte auch vom Handy steuern.)
       </div>
     </section>
 
@@ -928,10 +946,12 @@
   // =========================================================
   // KONSTANTEN & STANDARDWERTE
   // =========================================================
-  const STORAGE_KEY = 'obs_mini_bingo_state_v3';
+  const STORAGE_KEY = 'obs_mini_bingo_state_v4';
+  const ROOM_STORAGE_KEY = 'obs_mini_bingo_room_id_v1';
   const PRESETS_STORAGE_KEY = 'obs_mini_bingo_presets_v1';
   const THEME_STORAGE_KEY = 'obs_mini_bingo_theme_v1';
-  const CHANNEL_NAME = 'obs_mini_bingo_sync_channel_v3';
+  const CHANNEL_NAME = 'obs_mini_bingo_sync_channel_v4';
+  const PEER_PREFIX = 'diebohne444-minibingo-';
   const DEFAULT_COLOR = '#d11b1b';
 
   const DEFAULT_TERMS = [
@@ -953,7 +973,7 @@
     'WARNBLINKER'
   ];
 
-  // Alle 10 möglichen Gewinnlinien im 4x4-Raster (4 Zeilen, 4 Spalten, 2 Diagonalen)
+  // Alle 10 möglichen Gewinnlinien im 4x4-Raster
   const WIN_LINES = [
     [0, 1, 2, 3],
     [4, 5, 6, 7],
@@ -984,21 +1004,215 @@
   const colorSwatches = document.querySelectorAll('.color-swatch');
   const presetSelect = document.getElementById('presetSelect');
   const confettiCanvas = document.getElementById('confettiCanvas');
+  const syncBadge = document.getElementById('syncBadge');
+  const syncText = document.getElementById('syncText');
 
   const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
 
-  // Startzustand: Komplett leer, bis Begriffe eingegeben oder „Standard-Begriffe“ geklickt wird
   let state = {
     title: 'MINI-BINGO',
     color: DEFAULT_COLOR,
     pool: [],
     cells: Array(16).fill(''),
     marked: Array(16).fill(false),
-    updatedAt: Date.now()
+    updatedAt: 0
   };
 
   let previousWinCount = 0;
   let bannerTimeout = null;
+  let roomId = '';
+  let isObsMode = false;
+
+  // =========================================================
+  // PEERJS ECHTZEIT-SYNCHRONISATION (WEBSEITE <-> OBS)
+  // =========================================================
+  let peer = null;
+  const activeConnections = new Map();
+  let reconnectTimer = null;
+
+  function getOrCreateRoomId() {
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = params.get('room');
+    if (urlRoom && /^[a-zA-Z0-9_-]{4,32}$/.test(urlRoom)) {
+      try {
+        localStorage.setItem(ROOM_STORAGE_KEY, urlRoom);
+      } catch (e) {}
+      return urlRoom;
+    }
+
+    try {
+      const saved = localStorage.getItem(ROOM_STORAGE_KEY);
+      if (saved && /^[a-zA-Z0-9_-]{4,32}$/.test(saved)) {
+        return saved;
+      }
+    } catch (e) {}
+
+    const generated = Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 6);
+    try {
+      localStorage.setItem(ROOM_STORAGE_KEY, generated);
+    } catch (e) {}
+    return generated;
+  }
+
+  function updateSyncStatusUI() {
+    const count = activeConnections.size;
+    if (count > 0) {
+      syncBadge.classList.add('connected');
+      syncText.textContent = count === 1 ? 'OBS / Gerät live' : `${count} Geräte live`;
+    } else {
+      syncBadge.classList.remove('connected');
+      syncText.textContent = 'Warte auf OBS…';
+    }
+  }
+
+  function sendStateToPeer(conn) {
+    if (conn && conn.open) {
+      try {
+        conn.send({ type: 'SYNC_STATE', state });
+      } catch (e) {}
+    }
+  }
+
+  function broadcastToAllPeers() {
+    activeConnections.forEach((conn) => {
+      sendStateToPeer(conn);
+    });
+  }
+
+  function applyIncomingState(incomingState) {
+    if (!incomingState || !Array.isArray(incomingState.cells) || incomingState.cells.length !== 16) return;
+    if (incomingState.updatedAt && state.updatedAt && incomingState.updatedAt <= state.updatedAt) return;
+
+    const oldWins = getCompletedLines(state.marked).length;
+    state = {
+      title: typeof incomingState.title === 'string' ? incomingState.title : 'MINI-BINGO',
+      color: typeof incomingState.color === 'string' ? incomingState.color : DEFAULT_COLOR,
+      pool: Array.isArray(incomingState.pool) ? incomingState.pool : [],
+      cells: incomingState.cells.slice(0, 16),
+      marked: Array.isArray(incomingState.marked) && incomingState.marked.length === 16
+        ? incomingState.marked.map(Boolean)
+        : Array(16).fill(false),
+      updatedAt: incomingState.updatedAt || Date.now()
+    };
+
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+
+    previousWinCount = oldWins;
+    renderCard(true, true);
+    syncAddressBarUrl();
+  }
+
+  function registerConnection(conn) {
+    if (!conn) return;
+
+    conn.on('open', () => {
+      activeConnections.set(conn.peer, conn);
+      updateSyncStatusUI();
+      sendStateToPeer(conn);
+    });
+
+    conn.on('data', (data) => {
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'REQUEST_STATE') {
+        sendStateToPeer(conn);
+      } else if (data.type === 'SYNC_STATE' && data.state) {
+        applyIncomingState(data.state);
+      }
+    });
+
+    conn.on('close', () => {
+      activeConnections.delete(conn.peer);
+      updateSyncStatusUI();
+      if (isObsMode) {
+        scheduleObsReconnect();
+      }
+    });
+
+    conn.on('error', () => {
+      activeConnections.delete(conn.peer);
+      updateSyncStatusUI();
+    });
+  }
+
+  function scheduleObsReconnect() {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(() => {
+      if (isObsMode && activeConnections.size === 0) {
+        connectToHost();
+      }
+    }, 3000);
+  }
+
+  function connectToHost() {
+    if (!peer || peer.destroyed || peer.disconnected) return;
+    const hostPeerId = PEER_PREFIX + roomId;
+    if (peer.id === hostPeerId) return;
+
+    const conn = peer.connect(hostPeerId, { reliable: true });
+    registerConnection(conn);
+    conn.on('open', () => {
+      try {
+        conn.send({ type: 'REQUEST_STATE' });
+      } catch (e) {}
+    });
+  }
+
+  function initPeerSync() {
+    if (typeof Peer === 'undefined') {
+      syncText.textContent = 'Offline-Modus';
+      return;
+    }
+
+    const hostPeerId = PEER_PREFIX + roomId;
+
+    // Im Steuerungsmodus versuchen wir, die feste Host-ID des Raums zu übernehmen
+    if (!isObsMode) {
+      peer = new Peer(hostPeerId, { debug: 0 });
+
+      peer.on('open', () => {
+        updateSyncStatusUI();
+      });
+
+      peer.on('connection', (conn) => {
+        registerConnection(conn);
+      });
+
+      peer.on('error', (err) => {
+        // Falls bereits ein anderes Steuerungs-Tab/Handy Host ist, verbinden wir uns als Client damit
+        if (err && err.type === 'unavailable-id') {
+          peer.destroy();
+          peer = new Peer({ debug: 0 });
+          peer.on('open', () => {
+            connectToHost();
+          });
+          peer.on('connection', (conn) => {
+            registerConnection(conn);
+          });
+        }
+      });
+    } else {
+      // OBS-Modus verbindet sich als Empfänger (Client) mit der Raum-Host-ID
+      peer = new Peer({ debug: 0 });
+
+      peer.on('open', () => {
+        connectToHost();
+      });
+
+      peer.on('connection', (conn) => {
+        registerConnection(conn);
+      });
+
+      peer.on('disconnected', () => {
+        scheduleObsReconnect();
+      });
+
+      peer.on('error', () => {
+        scheduleObsReconnect();
+      });
+    }
+  }
 
   // =========================================================
   // KONFETTI-ENGINE
@@ -1145,7 +1359,7 @@
   });
 
   // =========================================================
-  // URL-CODIERUNG (KARTENDATEN IN URL SPEICHERN)
+  // URL-CODIERUNG (KARTENDATEN & RAUM-ID IN URL SPEICHERN)
   // =========================================================
   function encodeStateToUrlParam(currentState) {
     try {
@@ -1197,6 +1411,7 @@
     const encoded = encodeStateToUrlParam(state);
     try {
       const url = new URL(window.location.href);
+      url.searchParams.set('room', roomId);
       if (obsEnabled) {
         url.searchParams.set('obs', '1');
       } else {
@@ -1210,18 +1425,17 @@
       return url.toString();
     } catch (e) {
       const base = window.location.href.split('?')[0];
-      const parts = [];
+      const parts = [`room=${encodeURIComponent(roomId)}`];
       if (obsEnabled) parts.push('obs=1');
       if (encoded) parts.push('c=' + encoded);
-      return parts.length ? `${base}?${parts.join('&')}` : base;
+      return `${base}?${parts.join('&')}`;
     }
   }
 
   function syncAddressBarUrl() {
     if (!window.history || !window.history.replaceState) return;
     try {
-      const isObs = document.body.classList.contains('obs-mode');
-      const nextUrl = buildShareableUrl(isObs);
+      const nextUrl = buildShareableUrl(isObsMode);
       window.history.replaceState({}, '', nextUrl);
     } catch (e) {}
   }
@@ -1305,7 +1519,7 @@
     bingoCard.classList.remove('locked');
 
     applyCardColor(found.color || DEFAULT_COLOR);
-    renderCard(true);
+    renderCard(true, false);
     persistAndBroadcast();
     showToast(`Vorlage „${found.name}“ geladen!`);
   });
@@ -1410,6 +1624,7 @@
   }
 
   function setObsMode(enabled, updateUrl = true) {
+    isObsMode = enabled;
     document.documentElement.classList.toggle('obs-mode', enabled);
     document.body.classList.toggle('obs-mode', enabled);
     if (updateUrl) {
@@ -1449,11 +1664,11 @@
     if (channel) {
       channel.postMessage({ type: 'SYNC_STATE', state });
     }
+    broadcastToAllPeers();
     syncAddressBarUrl();
   }
 
   function loadInitialState() {
-    // 1. Priorität: Kartendaten aus URL-Parameter (?c=...)
     const params = new URLSearchParams(window.location.search);
     const urlCardParam = params.get('c');
     if (urlCardParam) {
@@ -1471,7 +1686,6 @@
       }
     }
 
-    // 2. Priorität: Letzter Zustand im Browser-Speicher
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -1535,7 +1749,7 @@
     previousWinCount = completedLines.length;
   }
 
-  function renderCard(syncInputs = true) {
+  function renderCard(syncInputs = true, checkCelebration = false) {
     const effectiveTitle = (state.title || '').trim() || 'MINI-BINGO';
     displayTitle.textContent = effectiveTitle;
     applyCardColor(state.color || DEFAULT_COLOR);
@@ -1577,7 +1791,7 @@
       bingoGrid.appendChild(cellBtn);
     });
 
-    updateWinningHighlights(false);
+    updateWinningHighlights(checkCelebration);
   }
 
   titleInput.addEventListener('input', () => {
@@ -1609,7 +1823,7 @@
     previousWinCount = 0;
     bingoBanner.classList.remove('visible');
     bingoCard.classList.remove('locked');
-    renderCard(false);
+    renderCard(false, false);
     persistAndBroadcast();
     showToast('Karte neu gemischt!');
   });
@@ -1627,7 +1841,7 @@
     previousWinCount = 0;
     bingoBanner.classList.remove('visible');
     bingoCard.classList.remove('locked');
-    renderCard(false);
+    renderCard(false, false);
     persistAndBroadcast();
     showToast('Begriffsliste übernommen!');
   });
@@ -1637,7 +1851,7 @@
     previousWinCount = 0;
     bingoBanner.classList.remove('visible');
     bingoCard.classList.remove('locked');
-    renderCard(false);
+    renderCard(false, false);
     persistAndBroadcast();
     showToast('Alle X-Markierungen entfernt.');
   });
@@ -1653,7 +1867,7 @@
     bingoBanner.classList.remove('visible');
     bingoCard.classList.remove('locked');
     presetSelect.value = 'builtin_dashcam';
-    renderCard(true);
+    renderCard(true, false);
     persistAndBroadcast();
     showToast('Standard-Begriffe geladen!');
   });
@@ -1684,19 +1898,18 @@
 
   document.getElementById('copyObsUrlBtn').addEventListener('click', () => {
     const obsUrl = buildShareableUrl(true);
-    copyTextToClipboard(obsUrl, 'OBS-Link inkl. Kartendaten kopiert!');
+    copyTextToClipboard(obsUrl, 'OBS-Link inkl. Live-Sync kopiert!');
   });
 
-  document.getElementById('copyShareUrlBtn').addEventListener('click', () => {
-    const shareUrl = buildShareableUrl(false);
-    copyTextToClipboard(shareUrl, 'Karten-Link zum Teilen kopiert!');
+  document.getElementById('copyRemoteUrlBtn').addEventListener('click', () => {
+    const remoteUrl = buildShareableUrl(false);
+    copyTextToClipboard(remoteUrl, 'Fernsteuerungs-Link kopiert!');
   });
 
   if (channel) {
     channel.addEventListener('message', (event) => {
       if (event.data && event.data.type === 'SYNC_STATE' && event.data.state) {
-        state = event.data.state;
-        renderCard(true);
+        applyIncomingState(event.data.state);
       }
     });
   }
@@ -1705,21 +1918,20 @@
     if (event.key === STORAGE_KEY && event.newValue) {
       try {
         const incoming = JSON.parse(event.newValue);
-        if (incoming && Array.isArray(incoming.cells) && incoming.cells.length === 16) {
-          state = incoming;
-          renderCard(true);
-        }
+        applyIncomingState(incoming);
       } catch (e) {}
     }
   });
 
   // Initialisierung
+  roomId = getOrCreateRoomId();
   initTheme();
   renderPresetDropdown();
   loadInitialState();
   checkUrlParams();
-  renderCard(true);
+  renderCard(true, false);
   syncAddressBarUrl();
+  initPeerSync();
 })();
 </script>
 </body>
