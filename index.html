@@ -10,12 +10,58 @@
 <style>
   :root {
     font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    color: #1f242c;
+    --bg-page: #eef1f5;
+    --text-main: #1f242c;
+    --text-muted: #5b6472;
+    --text-hint: #68717d;
+    --label-color: #27303d;
     --bingo-red: #d11b1b;
     --bingo-red-dark: #8a0e0e;
     --bingo-text-red: #c92020;
     --panel-bg: #ffffff;
     --panel-border: #dfe4ea;
+    --input-bg: #ffffff;
+    --input-border: #cbd3dd;
+    --btn-sec-bg: #edf0f5;
+    --btn-sec-hover: #e0e5ed;
+    --btn-sec-text: #25303f;
+    --btn-out-bg: #ffffff;
+    --btn-out-hover: #f7f9fc;
+    --info-bg: #f8f9fb;
+    --info-border: #e2e7ee;
+    --info-text: #46505e;
+    --code-bg: #e9edf3;
+    --stage-bg: #ffffff;
+    --stage-checker: #f2f4f7;
+    --hint-pill-bg: rgba(255, 255, 255, 0.92);
+    color: var(--text-main);
+  }
+
+  /* =========================================================
+     DARKMODE VARIABLEN
+     ========================================================= */
+  html.dark-mode {
+    --bg-page: #0f1217;
+    --text-main: #e8ecf2;
+    --text-muted: #9aa4b2;
+    --text-hint: #8b95a5;
+    --label-color: #d5dce6;
+    --panel-bg: #171b22;
+    --panel-border: #28303d;
+    --input-bg: #10141a;
+    --input-border: #323b4a;
+    --btn-sec-bg: #232934;
+    --btn-sec-hover: #2d3543;
+    --btn-sec-text: #e2e8f0;
+    --btn-out-bg: #171b22;
+    --btn-out-hover: #212732;
+    --info-bg: #12161d;
+    --info-border: #262e3b;
+    --info-text: #aeb7c4;
+    --code-bg: #232936;
+    --stage-bg: #14181f;
+    --stage-checker: #1c222b;
+    --hint-pill-bg: rgba(23, 27, 34, 0.92);
   }
 
   * {
@@ -26,8 +72,46 @@
     margin: 0;
     padding: 0;
     min-height: 100vh;
-    background-color: #eef1f5;
-    transition: background-color 0.2s ease;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* =========================================================
+     DARKMODE-SCHALTER OBEN RECHTS
+     ========================================================= */
+  .theme-toggle-btn {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 950;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border-radius: 999px;
+    border: 1px solid var(--panel-border);
+    background: var(--panel-bg);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  }
+
+  .theme-toggle-btn:hover {
+    transform: translateY(-1px);
+    border-color: var(--bingo-red);
+  }
+
+  .theme-toggle-btn:active {
+    transform: translateY(0);
+  }
+
+  body.obs-mode .theme-toggle-btn {
+    display: none !important;
   }
 
   /* =========================================================
@@ -105,7 +189,7 @@
   .app-layout {
     max-width: 1180px;
     margin: 0 auto;
-    padding: 24px;
+    padding: 64px 24px 24px 24px;
     display: grid;
     grid-template-columns: 420px 1fr;
     gap: 24px;
@@ -117,7 +201,8 @@
     border: 1px solid var(--panel-border);
     border-radius: 16px;
     padding: 20px;
-    box-shadow: 0 6px 24px rgba(20, 28, 40, 0.06);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
   }
 
   .panel-header {
@@ -152,6 +237,12 @@
     white-space: nowrap;
   }
 
+  html.dark-mode .sync-badge {
+    color: #5cd696;
+    background: rgba(25, 135, 84, 0.16);
+    border-color: rgba(92, 214, 150, 0.32);
+  }
+
   .sync-dot {
     width: 7px;
     height: 7px;
@@ -168,7 +259,7 @@
   .panel-sub {
     margin: 0 0 18px;
     font-size: 0.88rem;
-    color: #5b6472;
+    color: var(--text-muted);
     line-height: 1.4;
   }
 
@@ -183,13 +274,13 @@
     font-weight: 650;
     font-size: 0.88rem;
     margin-bottom: 6px;
-    color: #27303d;
+    color: var(--label-color);
   }
 
   .badge-count {
     font-weight: 600;
     font-size: 0.78rem;
-    color: #5b6472;
+    color: var(--text-muted);
   }
 
   input[type="text"],
@@ -197,12 +288,12 @@
     width: 100%;
     font: inherit;
     font-size: 0.9rem;
-    color: #1f242c;
-    background: #ffffff;
-    border: 1px solid #cbd3dd;
+    color: var(--text-main);
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
     border-radius: 10px;
     padding: 10px 12px;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
   }
 
   textarea {
@@ -215,12 +306,12 @@
   textarea:focus {
     outline: none;
     border-color: var(--bingo-red);
-    box-shadow: 0 0 0 3px rgba(209, 27, 27, 0.14);
+    box-shadow: 0 0 0 3px rgba(209, 27, 27, 0.18);
   }
 
   .hint {
     font-size: 0.8rem;
-    color: #68717d;
+    color: var(--text-hint);
     margin-top: 5px;
     line-height: 1.35;
   }
@@ -272,57 +363,66 @@
     font-size: 0.92rem;
   }
 
+  html.dark-mode .btn-obs {
+    background: #2b3342;
+    border: 1px solid #3f4a5e;
+  }
+
   .btn-obs:hover {
     background: #2b323e;
   }
 
+  html.dark-mode .btn-obs:hover {
+    background: #364052;
+  }
+
   .btn-secondary {
-    background: #edf0f5;
-    color: #25303f;
+    background: var(--btn-sec-bg);
+    color: var(--btn-sec-text);
   }
 
   .btn-secondary:hover {
-    background: #e0e5ed;
+    background: var(--btn-sec-hover);
   }
 
   .btn-outline {
-    background: #ffffff;
-    color: #25303f;
-    border: 1px solid #cbd3dd;
+    background: var(--btn-out-bg);
+    color: var(--btn-sec-text);
+    border: 1px solid var(--input-border);
   }
 
   .btn-outline:hover {
-    background: #f7f9fc;
+    background: var(--btn-out-hover);
   }
 
   .obs-info-box {
     margin-top: 16px;
     padding: 12px;
     border-radius: 10px;
-    background: #f8f9fb;
-    border: 1px solid #e2e7ee;
+    background: var(--info-bg);
+    border: 1px solid var(--info-border);
     font-size: 0.81rem;
-    color: #46505e;
+    color: var(--info-text);
     line-height: 1.45;
   }
 
   .obs-info-box strong {
-    color: #1f242c;
+    color: var(--text-main);
     display: block;
     margin-bottom: 4px;
   }
 
   .obs-info-box code {
-    background: #e9edf3;
+    background: var(--code-bg);
     padding: 1px 5px;
     border-radius: 4px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.78rem;
-    color: #b51515;
+    color: #e04848;
   }
 
   #errorBox {
-    color: #b42318;
+    color: #e04848;
     font-size: 0.84rem;
     font-weight: 600;
     margin-top: 10px;
@@ -330,7 +430,7 @@
   }
 
   /* =========================================================
-     BÜHNE & MINI-BINGO KARTE (Exakt wie Referenzbild)
+     BÜHNE & MINI-BINGO KARTE
      ========================================================= */
   .stage-area {
     display: flex;
@@ -340,27 +440,27 @@
     min-height: 540px;
     padding: 28px;
     border-radius: 16px;
-    /* Schachbrett-Muster im Editor zur Visualisierung von Transparenz */
-    background-color: #ffffff;
+    background-color: var(--stage-bg);
     background-image:
-      linear-gradient(45deg, #f2f4f7 25%, transparent 25%),
-      linear-gradient(-45deg, #f2f4f7 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, #f2f4f7 75%),
-      linear-gradient(-45deg, transparent 75%, #f2f4f7 75%);
+      linear-gradient(45deg, var(--stage-checker) 25%, transparent 25%),
+      linear-gradient(-45deg, var(--stage-checker) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--stage-checker) 75%),
+      linear-gradient(-45deg, transparent 75%, var(--stage-checker) 75%);
     background-size: 24px 24px;
     background-position: 0 0, 0 12px, 12px -12px, -12px 0;
     border: 1px solid var(--panel-border);
-    box-shadow: 0 6px 24px rgba(20, 28, 40, 0.05);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
   }
 
   .stage-hint {
     margin-top: 14px;
     font-size: 0.83rem;
-    color: #5b6472;
-    background: rgba(255, 255, 255, 0.92);
+    color: var(--text-muted);
+    background: var(--hint-pill-bg);
     padding: 6px 14px;
     border-radius: 999px;
-    border: 1px solid #dfe4ea;
+    border: 1px solid var(--panel-border);
   }
 
   body.obs-mode .stage-hint {
@@ -376,7 +476,7 @@
     border-bottom: 6px solid #2b0808;
     border-radius: 4px;
     padding: 10px 5px 5px 5px;
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
     user-select: none;
     display: flex;
     flex-direction: column;
@@ -480,18 +580,19 @@
     transform: scale(1) rotate(0deg);
   }
 
-  /* Toast-Benachrichtigung (ersetzt alert()) */
+  /* Toast-Benachrichtigung */
   .status-toast {
     position: fixed;
     bottom: 20px;
     right: 20px;
     background: #181c23;
     color: #ffffff;
+    border: 1px solid #323b4a;
     padding: 11px 16px;
     border-radius: 10px;
     font-size: 0.86rem;
     font-weight: 600;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     opacity: 0;
     transform: translateY(12px);
     pointer-events: none;
@@ -507,7 +608,7 @@
   @media (max-width: 900px) {
     .app-layout {
       grid-template-columns: 1fr;
-      padding: 14px;
+      padding: 60px 14px 14px 14px;
     }
     .stage-area {
       min-height: auto;
@@ -517,6 +618,12 @@
 </style>
 </head>
 <body>
+
+  <!-- Darkmode-Umschalter oben rechts -->
+  <button type="button" class="theme-toggle-btn" id="themeToggleBtn" aria-label="Darkmode umschalten" title="Zwischen Hell- und Dunkelmodus wechseln">
+    <span id="themeIcon">🌙</span>
+    <span id="themeText">Darkmode</span>
+  </button>
 
   <!-- Diskretes Zahnrad-Icon im OBS-Modus (erscheint nur beim Hovern oben rechts) -->
   <button type="button" class="obs-exit-btn" id="exitObsBtn" title="OBS-Modus beenden &amp; Steuerung öffnen" aria-label="Steuerung öffnen">
@@ -611,9 +718,9 @@
   'use strict';
 
   const STORAGE_KEY = 'obs_mini_bingo_state_v1';
+  const THEME_STORAGE_KEY = 'obs_mini_bingo_theme_v1';
   const CHANNEL_NAME = 'obs_mini_bingo_sync_channel';
 
-  // Exakte 16 Begriffe aus dem Referenzbild als Standard-Vorbelegung
   const DEFAULT_TERMS = [
     'SCHNEE UND EIS',
     'SPERRFLÄCHE',
@@ -633,7 +740,6 @@
     'WARNBLINKER'
   ];
 
-  // Optionale eingebettete Konfiguration (wird beim HTML-Export befüllt)
   const EMBEDDED_CONFIG = window.__EMBEDDED_BINGO_CONFIG__ || null;
 
   // DOM-Referenzen
@@ -644,11 +750,12 @@
   const bingoGrid = document.getElementById('bingoGrid');
   const errorBox = document.getElementById('errorBox');
   const toastEl = document.getElementById('toast');
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
+  const themeIcon = document.getElementById('themeIcon');
+  const themeText = document.getElementById('themeText');
 
-  // BroadcastChannel für Echtzeit-Sync zwischen Steuerungs-Tab und OBS-Tab
   const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
 
-  // Anwendungszustand
   let state = {
     title: 'MINI-BINGO',
     pool: [...DEFAULT_TERMS],
@@ -657,6 +764,37 @@
     updatedAt: Date.now()
   };
 
+  // =========================================================
+  // DARKMODE LOGIK
+  // =========================================================
+  function applyTheme(isDark, persist = true) {
+    document.documentElement.classList.toggle('dark-mode', isDark);
+    themeIcon.textContent = isDark ? '☀️' : '🌙';
+    themeText.textContent = isDark ? 'Lightmode' : 'Darkmode';
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+      } catch (e) {}
+    }
+  }
+
+  function initTheme() {
+    let savedTheme = null;
+    try {
+      savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    } catch (e) {}
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(savedTheme ? savedTheme === 'dark' : prefersDark, false);
+  }
+
+  themeToggleBtn.addEventListener('click', () => {
+    const isCurrentlyDark = document.documentElement.classList.contains('dark-mode');
+    applyTheme(!isCurrentlyDark, true);
+  });
+
+  // =========================================================
+  // BINGO & OBS LOGIK
+  // =========================================================
   let toastTimer = null;
   function showToast(message) {
     toastEl.textContent = message;
@@ -667,7 +805,6 @@
     }, 2600);
   }
 
-  // Prüft URL-Parameter ?obs=1 (oder ?obs=true)
   function checkUrlObsMode() {
     const params = new URLSearchParams(window.location.search);
     const obsParam = params.get('obs');
@@ -676,7 +813,6 @@
     }
   }
 
-  // Aktiviert oder deaktiviert den transparenten OBS-Modus
   function setObsMode(enabled, updateUrl = true) {
     document.documentElement.classList.toggle('obs-mode', enabled);
     document.body.classList.toggle('obs-mode', enabled);
@@ -690,13 +826,10 @@
           url.searchParams.delete('obs');
         }
         window.history.replaceState({}, '', url.toString());
-      } catch (e) {
-        // Ignorieren bei strengen file://-Restriktionen
-      }
+      } catch (e) {}
     }
   }
 
-  // Hilfsfunktion: Eindeutige nicht-leere Zeilen aus Textarea extrahieren
   function parseTermsFromTextarea() {
     return [...new Set(
       termsInput.value
@@ -709,10 +842,9 @@
   function updateTermCountBadge() {
     const terms = parseTermsFromTextarea();
     termCountBadge.textContent = `${terms.length} ${terms.length === 1 ? 'Begriff' : 'Begriffe'}`;
-    termCountBadge.style.color = terms.length < 16 ? '#b42318' : '#5b6472';
+    termCountBadge.style.color = terms.length < 16 ? '#e04848' : 'var(--text-muted)';
   }
 
-  // Fisher-Yates-Shuffle
   function shuffleArray(arr) {
     const copy = [...arr];
     for (let i = copy.length - 1; i > 0; i--) {
@@ -722,20 +854,16 @@
     return copy;
   }
 
-  // Zustand im localStorage speichern und an andere Tabs/OBS senden
   function persistAndBroadcast() {
     state.updatedAt = Date.now();
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {
-      // Fallback falls localStorage blockiert ist
-    }
+    } catch (e) {}
     if (channel) {
       channel.postMessage({ type: 'SYNC_STATE', state });
     }
   }
 
-  // Zustand aus localStorage oder eingebetteter Export-Config laden
   function loadInitialState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -754,9 +882,7 @@
           return;
         }
       }
-    } catch (e) {
-      // Ignorieren
-    }
+    } catch (e) {}
 
     if (EMBEDDED_CONFIG && Array.isArray(EMBEDDED_CONFIG.cells) && EMBEDDED_CONFIG.cells.length === 16) {
       state = {
@@ -769,7 +895,6 @@
     }
   }
 
-  // Erzeugt ein markantes, handgezeichnet wirkendes schwarzes SVG-Kreuz (X)
   function createHandDrawnXSvg() {
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
@@ -777,7 +902,6 @@
     svg.setAttribute('class', 'x-mark');
     svg.setAttribute('aria-hidden', 'true');
 
-    // Zwei leicht organische Pinsel-/Marker-Striche für ein authentisches X
     const stroke1 = document.createElementNS(svgNS, 'path');
     stroke1.setAttribute('d', 'M 14 16 Q 50 48 86 85');
     stroke1.setAttribute('stroke', '#111111');
@@ -797,7 +921,6 @@
     return svg;
   }
 
-  // Rendert die 4x4 Bingo-Karte und synchronisiert die Formularfelder
   function renderCard(syncInputs = true) {
     const effectiveTitle = (state.title || '').trim() || 'MINI-BINGO';
     displayTitle.textContent = effectiveTitle;
@@ -837,14 +960,12 @@
     });
   }
 
-  // Event-Listener: Titel live ändern
   titleInput.addEventListener('input', () => {
     state.title = titleInput.value;
     displayTitle.textContent = state.title.trim() || 'MINI-BINGO';
     persistAndBroadcast();
   });
 
-  // Event-Listener: Begriffe live prüfen
   termsInput.addEventListener('input', () => {
     updateTermCountBadge();
     const terms = parseTermsFromTextarea();
@@ -855,7 +976,6 @@
     }
   });
 
-  // Button: Zufällig mischen (wählt 16 zufällige Begriffe und setzt X zurück)
   document.getElementById('shuffleBtn').addEventListener('click', () => {
     const terms = parseTermsFromTextarea();
     if (terms.length < 16) {
@@ -871,7 +991,6 @@
     showToast('Karte neu gemischt!');
   });
 
-  // Button: Reihenfolge 1:1 übernehmen (erste 16 Begriffe der Liste)
   document.getElementById('applyOrderBtn').addEventListener('click', () => {
     const terms = parseTermsFromTextarea();
     if (terms.length < 16) {
@@ -887,7 +1006,6 @@
     showToast('Begriffsliste übernommen!');
   });
 
-  // Button: Alle X zurücksetzen
   document.getElementById('clearMarksBtn').addEventListener('click', () => {
     state.marked = Array(16).fill(false);
     renderCard(false);
@@ -895,7 +1013,6 @@
     showToast('Alle X-Markierungen entfernt.');
   });
 
-  // Button: Standard-Begriffe wiederherstellen
   document.getElementById('resetDefaultBtn').addEventListener('click', () => {
     errorBox.textContent = '';
     state.title = 'MINI-BINGO';
@@ -907,7 +1024,6 @@
     showToast('Standard-Begriffe wiederhergestellt.');
   });
 
-  // OBS-Modus ein/aus
   document.getElementById('enterObsBtn').addEventListener('click', () => {
     setObsMode(true, true);
   });
@@ -916,7 +1032,6 @@
     setObsMode(false, true);
   });
 
-  // OBS-Link mit ?obs=1 in Zwischenablage kopieren (mittels execCommand Fallback)
   document.getElementById('copyObsUrlBtn').addEventListener('click', () => {
     let obsUrl = '';
     try {
@@ -942,7 +1057,6 @@
     document.body.removeChild(tempInput);
   });
 
-  // Standalone-HTML-Datei herunterladen (startet direkt im OBS-Modus mit aktueller Karte)
   document.getElementById('exportHtmlBtn').addEventListener('click', () => {
     const terms = parseTermsFromTextarea();
     if (terms.length >= 16) {
@@ -956,7 +1070,6 @@
       marked: state.marked
     });
 
-    // Klon des aktuellen Dokuments erzeugen und im OBS-Modus vorkonfigurieren
     const docClone = document.documentElement.cloneNode(true);
     docClone.classList.add('obs-mode');
     const bodyClone = docClone.querySelector('body');
@@ -964,7 +1077,6 @@
       bodyClone.classList.add('obs-mode');
     }
 
-    // Eingebettete Konfiguration in <head> einfügen
     const configScript = document.createElement('script');
     configScript.textContent = `window.__EMBEDDED_BINGO_CONFIG__ = ${exportPayload};`;
     docClone.querySelector('head').prepend(configScript);
@@ -984,7 +1096,6 @@
     showToast('OBS-Overlay HTML-Datei heruntergeladen!');
   });
 
-  // Echtzeit-Synchronisation empfangen (BroadcastChannel + storage-Event)
   if (channel) {
     channel.addEventListener('message', (event) => {
       if (event.data && event.data.type === 'SYNC_STATE' && event.data.state) {
@@ -1002,13 +1113,12 @@
           state = incoming;
           renderCard(true);
         }
-      } catch (e) {
-        // Ignorieren
-      }
+      } catch (e) {}
     }
   });
 
   // Initialisierung
+  initTheme();
   loadInitialState();
   checkUrlObsMode();
   renderCard(true);
