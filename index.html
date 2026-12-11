@@ -846,7 +846,7 @@
           <span>Begriffe (1 pro Zeile, mind. 16)</span>
           <span class="badge-count" id="termCountBadge">0 Begriffe</span>
         </label>
-        <textarea id="termsInput" spellcheck="false" placeholder="Gib hier mindestens 16 Begriffe ein (1 pro Zeile)&#10;oder klicke unten auf „Standard-Begriffe“..."></textarea>
+        <textarea id="termsInput" spellcheck="false" placeholder="Gib hier mindestens 16 Begriffe ein (1 pro Zeile)&#10;oder klicke unten auf „Standard-Design“..."></textarea>
         <div class="hint">Die ersten 16 Begriffe bilden die Karte – oder klicke auf „Zufällig mischen“.</div>
       </div>
 
@@ -863,7 +863,7 @@
           📋 Reihenfolge übernehmen
         </button>
         <button type="button" class="btn btn-outline" id="resetDefaultBtn">
-          ↺ Standard-Begriffe
+          ↺ Standard-Design
         </button>
 
         <button type="button" class="btn btn-obs btn-full" id="enterObsBtn">
@@ -1869,7 +1869,7 @@
     presetSelect.value = 'builtin_dashcam';
     renderCard(true, false);
     persistAndBroadcast();
-    showToast('Standard-Begriffe geladen!');
+    showToast('Standard-Design geladen!');
   });
 
   document.getElementById('enterObsBtn').addEventListener('click', () => {
