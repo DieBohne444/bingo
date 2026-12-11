@@ -75,6 +75,13 @@
     background-color: var(--bg-page);
     color: var(--text-main);
     transition: background-color 0.2s ease, color 0.2s ease;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
   }
 
   /* =========================================================
@@ -680,20 +687,16 @@
           📺 OBS-Modus aktivieren (Steuerung ausblenden)
         </button>
 
-        <button type="button" class="btn btn-outline" id="copyObsUrlBtn">
+        <button type="button" class="btn btn-outline btn-full" id="copyObsUrlBtn">
           🔗 OBS-Link kopieren
-        </button>
-        <button type="button" class="btn btn-outline" id="exportHtmlBtn">
-          💾 HTML für OBS speichern
         </button>
       </div>
 
       <div class="obs-info-box">
         <strong>So bindest du die Karte in OBS Studio ein:</strong>
-        1. Klicke auf <b>„HTML für OBS speichern“</b> und lege die Datei lokal ab.<br>
-        2. Füge in OBS eine <b>Browser-Quelle</b> hinzu (Breite: <code>460</code>, Höhe: <code>540</code>).<br>
-        3. Aktiviere <i>„Lokale Datei“</i> und wähle die gespeicherte HTML-Datei aus (oder hänge <code>?obs=1</code> an deine URL an).<br>
-        4. Klicke in OBS auf <b>„Interagieren“</b>, um Felder live im Stream mit einem <b>X</b> abzuhaken!
+        1. Klicke auf <b>„OBS-Link kopieren“</b> (die URL erhält automatisch den Zusatz <code>?obs=1</code>).<br>
+        2. Füge in OBS eine <b>Browser-Quelle</b> hinzu (Breite: <code>460</code>, Höhe: <code>540</code>) und füge die kopierte URL ein.<br>
+        3. Klicke in OBS auf <b>„Interagieren“</b>, um Felder live im Stream mit einem <b>X</b> abzuhaken!
       </div>
     </section>
 
@@ -717,6 +720,42 @@
 (function () {
   'use strict';
 
+  // =========================================================
+  // SCHUTZ GEGEN EINFACHES KOPIEREN / QUELLTEXT-ANZEIGE
+  // =========================================================
+  document.addEventListener('contextmenu', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    e.preventDefault();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const key = e.key.toLowerCase();
+    const isInput = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+
+    if (
+      e.key === 'F12' ||
+      (e.ctrlKey && e.shiftKey && (key === 'i' || key === 'j' || key === 'c')) ||
+      (e.ctrlKey && (key === 'u' || key === 's')) ||
+      (e.metaKey && e.altKey && (key === 'i' || key === 'j' || key === 'u')) ||
+      (e.metaKey && key === 's')
+    ) {
+      e.preventDefault();
+      return false;
+    }
+
+    if (!isInput && (e.ctrlKey || e.metaKey) && (key === 'c' || key === 'a' || key === 'x')) {
+      e.preventDefault();
+      return false;
+    }
+  });
+
+  document.addEventListener('copy', (e) => {
+    const isInput = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+    if (!isInput) {
+      e.preventDefault();
+    }
+  });
+
   const STORAGE_KEY = 'obs_mini_bingo_state_v1';
   const THEME_STORAGE_KEY = 'obs_mini_bingo_theme_v1';
   const CHANNEL_NAME = 'obs_mini_bingo_sync_channel';
@@ -739,8 +778,6 @@
     'ÜBERHOLT IN KURVE',
     'WARNBLINKER'
   ];
-
-  const EMBEDDED_CONFIG = window.__EMBEDDED_BINGO_CONFIG__ || null;
 
   // DOM-Referenzen
   const titleInput = document.getElementById('cardTitleInput');
@@ -883,16 +920,6 @@
         }
       }
     } catch (e) {}
-
-    if (EMBEDDED_CONFIG && Array.isArray(EMBEDDED_CONFIG.cells) && EMBEDDED_CONFIG.cells.length === 16) {
-      state = {
-        title: EMBEDDED_CONFIG.title || 'MINI-BINGO',
-        pool: EMBEDDED_CONFIG.pool || [...EMBEDDED_CONFIG.cells],
-        cells: EMBEDDED_CONFIG.cells.slice(0, 16),
-        marked: Array.isArray(EMBEDDED_CONFIG.marked) ? EMBEDDED_CONFIG.marked.slice(0, 16) : Array(16).fill(false),
-        updatedAt: Date.now()
-      };
-    }
   }
 
   function createHandDrawnXSvg() {
@@ -1057,45 +1084,6 @@
     document.body.removeChild(tempInput);
   });
 
-  document.getElementById('exportHtmlBtn').addEventListener('click', () => {
-    const terms = parseTermsFromTextarea();
-    if (terms.length >= 16) {
-      state.pool = terms;
-    }
-
-    const exportPayload = JSON.stringify({
-      title: (state.title || '').trim() || 'MINI-BINGO',
-      pool: state.pool,
-      cells: state.cells,
-      marked: state.marked
-    });
-
-    const docClone = document.documentElement.cloneNode(true);
-    docClone.classList.add('obs-mode');
-    const bodyClone = docClone.querySelector('body');
-    if (bodyClone) {
-      bodyClone.classList.add('obs-mode');
-    }
-
-    const configScript = document.createElement('script');
-    configScript.textContent = `window.__EMBEDDED_BINGO_CONFIG__ = ${exportPayload};`;
-    docClone.querySelector('head').prepend(configScript);
-
-    const htmlString = '<!doctype html>\n' + docClone.outerHTML;
-    const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
-    const downloadUrl = URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-    a.href = downloadUrl;
-    a.download = 'obs_mini_bingo_overlay.html';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
-
-    showToast('OBS-Overlay HTML-Datei heruntergeladen!');
-  });
-
   if (channel) {
     channel.addEventListener('message', (event) => {
       if (event.data && event.data.type === 'SYNC_STATE' && event.data.state) {
@@ -1126,3 +1114,4 @@
 </script>
 </body>
 </html>
+
