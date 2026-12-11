@@ -4,12 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OBS MINI-BINGO Overlay &amp; Steuerung</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     --bg-page: #eef1f5;
     --text-main: #1f242c;
     --text-muted: #5b6472;
@@ -79,9 +76,21 @@
     user-select: none;
   }
 
-  input, textarea {
+  input, textarea, select {
     -webkit-user-select: text;
     user-select: text;
+  }
+
+  /* =========================================================
+     KONFETTI CANVAS
+     ========================================================= */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9998;
   }
 
   /* =========================================================
@@ -187,7 +196,7 @@
 
   .obs-exit-btn:hover {
     transform: scale(1.08);
-    background: rgba(209, 27, 27, 0.95);
+    background: var(--bingo-red);
   }
 
   /* =========================================================
@@ -198,7 +207,7 @@
     margin: 0 auto;
     padding: 64px 24px 24px 24px;
     display: grid;
-    grid-template-columns: 420px 1fr;
+    grid-template-columns: 440px 1fr;
     gap: 24px;
     align-items: start;
   }
@@ -264,8 +273,8 @@
   }
 
   .panel-sub {
-    margin: 0 0 18px;
-    font-size: 0.88rem;
+    margin: 0 0 16px;
+    font-size: 0.87rem;
     color: var(--text-muted);
     line-height: 1.4;
   }
@@ -279,7 +288,7 @@
     justify-content: space-between;
     align-items: center;
     font-weight: 650;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     margin-bottom: 6px;
     color: var(--label-color);
   }
@@ -291,33 +300,104 @@
   }
 
   input[type="text"],
-  textarea {
+  textarea,
+  select {
     width: 100%;
     font: inherit;
-    font-size: 0.9rem;
+    font-size: 0.89rem;
     color: var(--text-main);
     background: var(--input-bg);
     border: 1px solid var(--input-border);
     border-radius: 10px;
-    padding: 10px 12px;
+    padding: 9px 12px;
     transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
   }
 
   textarea {
-    min-height: 175px;
+    min-height: 155px;
     resize: vertical;
     line-height: 1.42;
   }
 
   input[type="text"]:focus,
-  textarea:focus {
+  textarea:focus,
+  select:focus {
     outline: none;
     border-color: var(--bingo-red);
     box-shadow: 0 0 0 3px rgba(209, 27, 27, 0.18);
   }
 
-  .hint {
+  /* Farbauswahl */
+  .color-picker-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .color-swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+  }
+
+  .color-swatch:hover {
+    transform: scale(1.12);
+  }
+
+  .color-swatch.active {
+    border-color: var(--text-main);
+    transform: scale(1.12);
+    box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 4px var(--text-main);
+  }
+
+  .custom-color-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
     font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  input[type="color"] {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  /* Preset-Leiste */
+  .preset-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .preset-row select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .btn-icon-sq {
+    width: 38px;
+    height: 38px;
+    padding: 0 !important;
+    flex-shrink: 0;
+    font-size: 1rem !important;
+  }
+
+  .hint {
+    font-size: 0.79rem;
     color: var(--text-hint);
     margin-top: 5px;
     line-height: 1.35;
@@ -337,16 +417,16 @@
   button.btn {
     border: 0;
     border-radius: 10px;
-    padding: 10px 14px;
+    padding: 10px 12px;
     font: inherit;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 650;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    gap: 6px;
+    transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
   }
 
   button.btn:active {
@@ -356,18 +436,18 @@
   .btn-primary {
     background: var(--bingo-red);
     color: #ffffff;
-    box-shadow: 0 3px 10px rgba(209, 27, 27, 0.24);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
   }
 
   .btn-primary:hover {
-    background: #b51515;
+    filter: brightness(0.9);
   }
 
   .btn-obs {
     background: #181c23;
     color: #ffffff;
     padding: 12px 14px;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
   }
 
   html.dark-mode .btn-obs {
@@ -408,7 +488,7 @@
     border-radius: 10px;
     background: var(--info-bg);
     border: 1px solid var(--info-border);
-    font-size: 0.81rem;
+    font-size: 0.8rem;
     color: var(--info-text);
     line-height: 1.45;
   }
@@ -424,7 +504,7 @@
     padding: 1px 5px;
     border-radius: 4px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.78rem;
+    font-size: 0.77rem;
     color: #e04848;
   }
 
@@ -458,6 +538,7 @@
     border: 1px solid var(--panel-border);
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
     transition: background-color 0.2s ease, border-color 0.2s ease;
+    position: relative;
   }
 
   .stage-hint {
@@ -476,17 +557,19 @@
 
   /* Die freigestellte MINI-BINGO Karte */
   .bingo-card {
+    position: relative;
     width: 100%;
     max-width: 430px;
     background-color: var(--bingo-red);
     border: 4px solid var(--bingo-red);
-    border-bottom: 6px solid #2b0808;
+    border-bottom: 6px solid var(--bingo-red-dark);
     border-radius: 4px;
     padding: 10px 5px 5px 5px;
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
     user-select: none;
     display: flex;
     flex-direction: column;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
   }
 
   body.obs-mode .bingo-card {
@@ -510,6 +593,32 @@
     word-break: break-word;
   }
 
+  /* BINGO Banner bei Gewinnreihe */
+  .bingo-banner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.7) rotate(-6deg);
+    background: #ffd43b;
+    color: #181c23;
+    border: 4px solid #181c23;
+    border-radius: 12px;
+    padding: 10px 26px;
+    font-size: clamp(1.8rem, 4.5vw, 2.5rem);
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    z-index: 20;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+
+  .bingo-banner.visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(-4deg);
+  }
+
   /* 4x4 Raster */
   .grid {
     display: grid;
@@ -517,6 +626,7 @@
     gap: 2.5px;
     background-color: var(--bingo-red-dark);
     border: 2.5px solid var(--bingo-red-dark);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
   }
 
   .cell {
@@ -534,13 +644,25 @@
   }
 
   .cell:hover {
-    background-color: #fff6f6;
+    background-color: #f8f9fa;
+  }
+
+  .cell.is-empty {
+    cursor: default;
+  }
+
+  .cell.is-empty:hover {
+    background-color: #ffffff;
   }
 
   .cell:focus-visible {
     outline: 3px solid #181c23;
     outline-offset: -3px;
     z-index: 2;
+  }
+
+  .cell.bingo-line {
+    background-color: #fff9db;
   }
 
   .cell-label {
@@ -556,11 +678,11 @@
     word-break: break-word;
     hyphens: auto;
     text-shadow:
-      -0.45px -0.45px 0 rgba(55, 10, 10, 0.58),
-       0.45px -0.45px 0 rgba(55, 10, 10, 0.58),
-      -0.45px  0.45px 0 rgba(55, 10, 10, 0.58),
-       0.45px  0.45px 0 rgba(55, 10, 10, 0.58);
-    transition: opacity 0.15s ease;
+      -0.45px -0.45px 0 rgba(35, 10, 10, 0.48),
+       0.45px -0.45px 0 rgba(35, 10, 10, 0.48),
+      -0.45px  0.45px 0 rgba(35, 10, 10, 0.48),
+       0.45px  0.45px 0 rgba(35, 10, 10, 0.48);
+    transition: opacity 0.15s ease, color 0.2s ease;
   }
 
   .cell.marked .cell-label {
@@ -626,6 +748,9 @@
 </head>
 <body>
 
+  <!-- Konfetti-Leinwand -->
+  <canvas id="confettiCanvas"></canvas>
+
   <!-- Darkmode-Umschalter oben rechts -->
   <button type="button" class="theme-toggle-btn" id="themeToggleBtn" aria-label="Darkmode umschalten" title="Zwischen Hell- und Dunkelmodus wechseln">
     <span id="themeIcon">🌙</span>
@@ -650,20 +775,49 @@
         </span>
       </div>
       <p class="panel-sub">
-        Klicke rechts auf ein Feld, um es mit einem schwarzen <strong>X</strong> zu markieren. Alle Änderungen werden automatisch gespeichert.
+        Gib eigene Begriffe ein oder lade die Standard-Begriffe. Klicke auf ein Feld, um es mit einem schwarzen <strong>X</strong> zu markieren!
       </p>
 
+      <!-- Preset-Speicher -->
+      <div class="field-group">
+        <label for="presetSelect">Vorlagen (Presets)</label>
+        <div class="preset-row">
+          <select id="presetSelect" aria-label="Vorlage auswählen"></select>
+          <button type="button" class="btn btn-outline btn-icon-sq" id="savePresetBtn" title="Aktuelle Karte als Vorlage speichern">💾</button>
+          <button type="button" class="btn btn-outline btn-icon-sq" id="deletePresetBtn" title="Ausgewählte Vorlage löschen">🗑️</button>
+        </div>
+      </div>
+
+      <!-- Kartentitel -->
       <div class="field-group">
         <label for="cardTitleInput">Kartentitel</label>
         <input type="text" id="cardTitleInput" maxlength="24" value="MINI-BINGO" placeholder="MINI-BINGO">
       </div>
 
+      <!-- Individuelle Farb-Wahl -->
+      <div class="field-group">
+        <label>Kartenfarbe</label>
+        <div class="color-picker-row" id="colorSwatches">
+          <button type="button" class="color-swatch active" data-color="#d11b1b" style="background:#d11b1b" title="Klassisch Rot"></button>
+          <button type="button" class="color-swatch" data-color="#7c3aed" style="background:#7c3aed" title="Stream Lila"></button>
+          <button type="button" class="color-swatch" data-color="#1d4ed8" style="background:#1d4ed8" title="Königsblau"></button>
+          <button type="button" class="color-swatch" data-color="#15803d" style="background:#15803d" title="Smaragdgrün"></button>
+          <button type="button" class="color-swatch" data-color="#d97706" style="background:#d97706" title="Bernstein Gold"></button>
+          <button type="button" class="color-swatch" data-color="#1e242b" style="background:#1e242b" title="Carbon Schwarz"></button>
+          <label class="custom-color-wrap" title="Eigene Wunschfarbe wählen">
+            <span>Frei:</span>
+            <input type="color" id="customColorInput" value="#d11b1b">
+          </label>
+        </div>
+      </div>
+
+      <!-- Begriffsliste -->
       <div class="field-group">
         <label for="termsInput">
           <span>Begriffe (1 pro Zeile, mind. 16)</span>
-          <span class="badge-count" id="termCountBadge">16 Begriffe</span>
+          <span class="badge-count" id="termCountBadge">0 Begriffe</span>
         </label>
-        <textarea id="termsInput" spellcheck="false"></textarea>
+        <textarea id="termsInput" spellcheck="false" placeholder="Gib hier mindestens 16 Begriffe ein (1 pro Zeile)&#10;oder klicke unten auf „Standard-Begriffe“..."></textarea>
         <div class="hint">Die ersten 16 Begriffe bilden die Karte – oder klicke auf „Zufällig mischen“.</div>
       </div>
 
@@ -687,14 +841,17 @@
           📺 OBS-Modus aktivieren (Steuerung ausblenden)
         </button>
 
-        <button type="button" class="btn btn-outline btn-full" id="copyObsUrlBtn">
+        <button type="button" class="btn btn-outline" id="copyObsUrlBtn" title="Kopiert den OBS-Link inklusive aller Kartendaten">
           🔗 OBS-Link kopieren
+        </button>
+        <button type="button" class="btn btn-outline" id="copyShareUrlBtn" title="Kopiert einen Link zum Teilen deiner aktuellen Karte">
+          📤 Karten-Link teilen
         </button>
       </div>
 
       <div class="obs-info-box">
         <strong>So bindest du die Karte in OBS Studio ein:</strong>
-        1. Klicke auf <b>„OBS-Link kopieren“</b> (die URL erhält automatisch den Zusatz <code>?obs=1</code>).<br>
+        1. Klicke auf <b>„OBS-Link kopieren“</b> – Titel, Farbe &amp; Begriffe werden direkt im Link gespeichert (<code>?obs=1&amp;c=...</code>).<br>
         2. Füge in OBS eine <b>Browser-Quelle</b> hinzu (Breite: <code>460</code>, Höhe: <code>540</code>) und füge die kopierte URL ein.<br>
         3. Klicke in OBS auf <b>„Interagieren“</b>, um Felder live im Stream mit einem <b>X</b> abzuhaken!
       </div>
@@ -703,6 +860,7 @@
     <!-- Rechte Live-Bühne / Freigestellte Karte -->
     <section class="stage-area" aria-label="Bingo Karte Vorschau">
       <article class="bingo-card" id="bingoCard">
+        <div class="bingo-banner" id="bingoBanner" aria-live="assertive">🎉 BINGO! 🎉</div>
         <header class="card-header">
           <h2 id="displayTitle">MINI-BINGO</h2>
         </header>
@@ -710,7 +868,7 @@
           <!-- 16 Kacheln werden per JavaScript gerendert -->
         </div>
       </article>
-      <div class="stage-hint">💡 Tipp: Klicke auf ein beliebiges Feld, um ein schwarzes X zu setzen oder zu entfernen.</div>
+      <div class="stage-hint">💡 Tipp: Klicke auf ein beliebiges Feld, um ein schwarzes X zu setzen. Bei 4 in einer Reihe gibt es Konfetti!</div>
     </section>
   </main>
 
@@ -724,7 +882,7 @@
   // SCHUTZ GEGEN EINFACHES KOPIEREN / QUELLTEXT-ANZEIGE
   // =========================================================
   document.addEventListener('contextmenu', (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
     e.preventDefault();
   });
 
@@ -756,9 +914,14 @@
     }
   });
 
-  const STORAGE_KEY = 'obs_mini_bingo_state_v1';
+  // =========================================================
+  // KONSTANTEN & STANDARDWERTE
+  // =========================================================
+  const STORAGE_KEY = 'obs_mini_bingo_state_v3';
+  const PRESETS_STORAGE_KEY = 'obs_mini_bingo_presets_v1';
   const THEME_STORAGE_KEY = 'obs_mini_bingo_theme_v1';
-  const CHANNEL_NAME = 'obs_mini_bingo_sync_channel';
+  const CHANNEL_NAME = 'obs_mini_bingo_sync_channel_v3';
+  const DEFAULT_COLOR = '#d11b1b';
 
   const DEFAULT_TERMS = [
     'SCHNEE UND EIS',
@@ -779,27 +942,389 @@
     'WARNBLINKER'
   ];
 
+  // Alle 10 möglichen Gewinnlinien im 4x4-Raster (4 Zeilen, 4 Spalten, 2 Diagonalen)
+  const WIN_LINES = [
+    [0, 1, 2, 3],
+    [4, 5, 6, 7],
+    [8, 9, 10, 11],
+    [12, 13, 14, 15],
+    [0, 4, 8, 12],
+    [1, 5, 9, 13],
+    [2, 6, 10, 14],
+    [3, 7, 11, 15],
+    [0, 5, 10, 15],
+    [3, 6, 9, 12]
+  ];
+
   // DOM-Referenzen
   const titleInput = document.getElementById('cardTitleInput');
   const termsInput = document.getElementById('termsInput');
   const termCountBadge = document.getElementById('termCountBadge');
   const displayTitle = document.getElementById('displayTitle');
   const bingoGrid = document.getElementById('bingoGrid');
+  const bingoBanner = document.getElementById('bingoBanner');
   const errorBox = document.getElementById('errorBox');
   const toastEl = document.getElementById('toast');
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   const themeIcon = document.getElementById('themeIcon');
   const themeText = document.getElementById('themeText');
+  const customColorInput = document.getElementById('customColorInput');
+  const colorSwatches = document.querySelectorAll('.color-swatch');
+  const presetSelect = document.getElementById('presetSelect');
+  const confettiCanvas = document.getElementById('confettiCanvas');
 
   const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
 
+  // Startzustand: Komplett leer, bis Begriffe eingegeben oder „Standard-Begriffe“ geklickt wird
   let state = {
     title: 'MINI-BINGO',
-    pool: [...DEFAULT_TERMS],
-    cells: [...DEFAULT_TERMS],
+    color: DEFAULT_COLOR,
+    pool: [],
+    cells: Array(16).fill(''),
     marked: Array(16).fill(false),
     updatedAt: Date.now()
   };
+
+  let previousWinCount = 0;
+  let bannerTimeout = null;
+
+  // =========================================================
+  // KONFETTI-ENGINE
+  // =========================================================
+  const confettiCtx = confettiCanvas.getContext('2d');
+  let confettiParticles = [];
+  let confettiAnimId = null;
+
+  function resizeConfettiCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeConfettiCanvas);
+  resizeConfettiCanvas();
+
+  function launchConfetti() {
+    const colors = ['#ff3b3b', '#ffd43b', '#4dabf7', '#51cf66', '#cc5de8', '#ff922b', '#ffffff'];
+    const count = 130;
+
+    for (let i = 0; i < count; i++) {
+      confettiParticles.push({
+        x: confettiCanvas.width * (0.2 + Math.random() * 0.6),
+        y: confettiCanvas.height * 0.45,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -Math.random() * 13 - 4,
+        size: Math.random() * 8 + 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rotation: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 12,
+        gravity: 0.32 + Math.random() * 0.12,
+        drag: 0.985,
+        life: 160 + Math.random() * 50
+      });
+    }
+
+    if (!confettiAnimId) {
+      animateConfetti();
+    }
+  }
+
+  function animateConfetti() {
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    confettiParticles.forEach((p) => {
+      p.vx *= p.drag;
+      p.vy += p.gravity;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rotation += p.vRot;
+      p.life -= 1;
+
+      confettiCtx.save();
+      confettiCtx.translate(p.x, p.y);
+      confettiCtx.rotate((p.rotation * Math.PI) / 180);
+      confettiCtx.globalAlpha = Math.max(0, Math.min(1, p.life / 40));
+      confettiCtx.fillStyle = p.color;
+      confettiCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
+      confettiCtx.restore();
+    });
+
+    confettiParticles = confettiParticles.filter((p) => p.life > 0 && p.y < confettiCanvas.height + 40);
+
+    if (confettiParticles.length > 0) {
+      confettiAnimId = requestAnimationFrame(animateConfetti);
+    } else {
+      confettiAnimId = null;
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+  }
+
+  function triggerBingoCelebration() {
+    launchConfetti();
+    bingoBanner.classList.add('visible');
+    clearTimeout(bannerTimeout);
+    bannerTimeout = setTimeout(() => {
+      bingoBanner.classList.remove('visible');
+    }, 3200);
+  }
+
+  function getCompletedLines(markedArr) {
+    return WIN_LINES.filter((line) => line.every((idx) => markedArr[idx] && Boolean(state.cells[idx])));
+  }
+
+  // =========================================================
+  // FARB-BERECHNUNG & ANWENDUNG
+  // =========================================================
+  function shadeHexColor(hex, percent) {
+    const clean = hex.replace('#', '');
+    if (clean.length !== 6) return '#8a0e0e';
+    const num = parseInt(clean, 16);
+    let r = (num >> 16) + percent;
+    let g = ((num >> 8) & 0x00ff) + percent;
+    let b = (num & 0x0000ff) + percent;
+    r = Math.max(0, Math.min(255, r));
+    g = Math.max(0, Math.min(255, g));
+    b = Math.max(0, Math.min(255, b));
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+
+  function applyCardColor(hexColor) {
+    const validHex = /^#[0-9a-fA-F]{6}$/.test(hexColor) ? hexColor.toLowerCase() : DEFAULT_COLOR;
+    state.color = validHex;
+
+    const darkBorder = shadeHexColor(validHex, -52);
+    document.documentElement.style.setProperty('--bingo-red', validHex);
+    document.documentElement.style.setProperty('--bingo-red-dark', darkBorder);
+    document.documentElement.style.setProperty('--bingo-text-red', validHex);
+
+    customColorInput.value = validHex;
+    colorSwatches.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.color.toLowerCase() === validHex);
+    });
+  }
+
+  colorSwatches.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyCardColor(btn.dataset.color);
+      persistAndBroadcast();
+    });
+  });
+
+  customColorInput.addEventListener('input', () => {
+    applyCardColor(customColorInput.value);
+    persistAndBroadcast();
+  });
+
+  // =========================================================
+  // URL-CODIERUNG (KARTENDATEN IN URL SPEICHERN)
+  // =========================================================
+  function encodeStateToUrlParam(currentState) {
+    try {
+      const hasContent = currentState.cells.some(Boolean) || currentState.pool.length > 0;
+      if (!hasContent && ((currentState.title || '').trim() === '' || currentState.title === 'MINI-BINGO') && currentState.color === DEFAULT_COLOR) {
+        return '';
+      }
+      const payload = JSON.stringify({
+        t: (currentState.title || '').trim() || 'MINI-BINGO',
+        k: currentState.color || DEFAULT_COLOR,
+        c: currentState.cells.slice(0, 16),
+        p: currentState.pool
+      });
+      const bytes = new TextEncoder().encode(payload);
+      let binString = '';
+      bytes.forEach((b) => {
+        binString += String.fromCharCode(b);
+      });
+      return btoa(binString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function decodeStateFromUrlParam(encoded) {
+    try {
+      let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+      while (base64.length % 4) base64 += '=';
+      const binString = atob(base64);
+      const bytes = new Uint8Array(binString.length);
+      for (let i = 0; i < binString.length; i++) {
+        bytes[i] = binString.charCodeAt(i);
+      }
+      const jsonStr = new TextDecoder().decode(bytes);
+      const parsed = JSON.parse(jsonStr);
+      if (parsed && Array.isArray(parsed.c) && parsed.c.length === 16) {
+        return {
+          title: typeof parsed.t === 'string' ? parsed.t : 'MINI-BINGO',
+          color: typeof parsed.k === 'string' ? parsed.k : DEFAULT_COLOR,
+          cells: parsed.c.slice(0, 16),
+          pool: Array.isArray(parsed.p) ? parsed.p : parsed.c.filter(Boolean)
+        };
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function buildShareableUrl(obsEnabled) {
+    const encoded = encodeStateToUrlParam(state);
+    try {
+      const url = new URL(window.location.href);
+      if (obsEnabled) {
+        url.searchParams.set('obs', '1');
+      } else {
+        url.searchParams.delete('obs');
+      }
+      if (encoded) {
+        url.searchParams.set('c', encoded);
+      } else {
+        url.searchParams.delete('c');
+      }
+      return url.toString();
+    } catch (e) {
+      const base = window.location.href.split('?')[0];
+      const parts = [];
+      if (obsEnabled) parts.push('obs=1');
+      if (encoded) parts.push('c=' + encoded);
+      return parts.length ? `${base}?${parts.join('&')}` : base;
+    }
+  }
+
+  function syncAddressBarUrl() {
+    if (!window.history || !window.history.replaceState) return;
+    try {
+      const isObs = document.body.classList.contains('obs-mode');
+      const nextUrl = buildShareableUrl(isObs);
+      window.history.replaceState({}, '', nextUrl);
+    } catch (e) {}
+  }
+
+  // =========================================================
+  // PRESET-SPEICHER (VORLAGEN VERWALTEN)
+  // =========================================================
+  const BUILTIN_PRESETS = [
+    {
+      id: 'builtin_dashcam',
+      name: '🚗 Dashcam / Verkehr (Standard)',
+      title: 'MINI-BINGO',
+      color: '#d11b1b',
+      pool: [...DEFAULT_TERMS]
+    }
+  ];
+
+  function getUserPresets() {
+    try {
+      const raw = localStorage.getItem(PRESETS_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveUserPresets(list) {
+    try {
+      localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  function renderPresetDropdown(selectedId = '') {
+    const userPresets = getUserPresets();
+    presetSelect.replaceChildren();
+
+    const placeholderOpt = document.createElement('option');
+    placeholderOpt.value = '';
+    placeholderOpt.textContent = '— Vorlage wählen oder speichern —';
+    presetSelect.appendChild(placeholderOpt);
+
+    BUILTIN_PRESETS.forEach((p) => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name;
+      presetSelect.appendChild(opt);
+    });
+
+    if (userPresets.length > 0) {
+      const group = document.createElement('optgroup');
+      group.label = 'Eigene Vorlagen';
+      userPresets.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.name;
+        group.appendChild(opt);
+      });
+      presetSelect.appendChild(group);
+    }
+
+    if (selectedId) {
+      presetSelect.value = selectedId;
+    }
+  }
+
+  presetSelect.addEventListener('change', () => {
+    const id = presetSelect.value;
+    if (!id) return;
+    const all = [...BUILTIN_PRESETS, ...getUserPresets()];
+    const found = all.find((p) => p.id === id);
+    if (!found) return;
+
+    errorBox.textContent = '';
+    state.title = found.title || 'MINI-BINGO';
+    state.pool = [...found.pool];
+    state.cells = found.pool.slice(0, 16);
+    state.marked = Array(16).fill(false);
+    previousWinCount = 0;
+
+    applyCardColor(found.color || DEFAULT_COLOR);
+    renderCard(true);
+    persistAndBroadcast();
+    showToast(`Vorlage „${found.name}“ geladen!`);
+  });
+
+  document.getElementById('savePresetBtn').addEventListener('click', () => {
+    const terms = parseTermsFromTextarea();
+    if (terms.length < 16) {
+      errorBox.textContent = `Für eine Vorlage werden mindestens 16 Begriffe benötigt (aktuell: ${terms.length}).`;
+      return;
+    }
+    errorBox.textContent = '';
+
+    const defaultName = (state.title || '').trim() || 'Meine Vorlage';
+    const name = window.prompt('Name für diese Vorlage eingeben:', defaultName);
+    if (!name || !name.trim()) return;
+
+    const cleanName = name.trim();
+    const userPresets = getUserPresets();
+    const existingIdx = userPresets.findIndex((p) => p.name.toLowerCase() === cleanName.toLowerCase());
+    const presetObj = {
+      id: existingIdx >= 0 ? userPresets[existingIdx].id : 'user_' + Date.now(),
+      name: cleanName,
+      title: (state.title || '').trim() || 'MINI-BINGO',
+      color: state.color || DEFAULT_COLOR,
+      pool: terms
+    };
+
+    if (existingIdx >= 0) {
+      userPresets[existingIdx] = presetObj;
+    } else {
+      userPresets.push(presetObj);
+    }
+
+    saveUserPresets(userPresets);
+    renderPresetDropdown(presetObj.id);
+    showToast(`Vorlage „${cleanName}“ gespeichert!`);
+  });
+
+  document.getElementById('deletePresetBtn').addEventListener('click', () => {
+    const id = presetSelect.value;
+    if (!id || id.startsWith('builtin_')) {
+      showToast('Standard-Vorlage kann nicht gelöscht werden.');
+      return;
+    }
+    const userPresets = getUserPresets();
+    const target = userPresets.find((p) => p.id === id);
+    if (!target) return;
+
+    const filtered = userPresets.filter((p) => p.id !== id);
+    saveUserPresets(filtered);
+    renderPresetDropdown('');
+    showToast(`Vorlage „${target.name}“ gelöscht.`);
+  });
 
   // =========================================================
   // DARKMODE LOGIK
@@ -842,7 +1367,7 @@
     }, 2600);
   }
 
-  function checkUrlObsMode() {
+  function checkUrlParams() {
     const params = new URLSearchParams(window.location.search);
     const obsParam = params.get('obs');
     if (obsParam === '1' || obsParam === 'true') {
@@ -853,17 +1378,8 @@
   function setObsMode(enabled, updateUrl = true) {
     document.documentElement.classList.toggle('obs-mode', enabled);
     document.body.classList.toggle('obs-mode', enabled);
-
-    if (updateUrl && window.history && window.history.replaceState) {
-      try {
-        const url = new URL(window.location.href);
-        if (enabled) {
-          url.searchParams.set('obs', '1');
-        } else {
-          url.searchParams.delete('obs');
-        }
-        window.history.replaceState({}, '', url.toString());
-      } catch (e) {}
+    if (updateUrl) {
+      syncAddressBarUrl();
     }
   }
 
@@ -871,7 +1387,7 @@
     return [...new Set(
       termsInput.value
         .split(/\r?\n/)
-        .map(line => line.trim())
+        .map((line) => line.trim())
         .filter(Boolean)
     )];
   }
@@ -899,9 +1415,29 @@
     if (channel) {
       channel.postMessage({ type: 'SYNC_STATE', state });
     }
+    syncAddressBarUrl();
   }
 
   function loadInitialState() {
+    // 1. Priorität: Kartendaten aus URL-Parameter (?c=...)
+    const params = new URLSearchParams(window.location.search);
+    const urlCardParam = params.get('c');
+    if (urlCardParam) {
+      const fromUrl = decodeStateFromUrlParam(urlCardParam);
+      if (fromUrl) {
+        state = {
+          title: fromUrl.title,
+          color: fromUrl.color,
+          pool: fromUrl.pool,
+          cells: fromUrl.cells,
+          marked: Array(16).fill(false),
+          updatedAt: Date.now()
+        };
+        return;
+      }
+    }
+
+    // 2. Priorität: Letzter Zustand im Browser-Speicher
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -909,13 +1445,15 @@
         if (parsed && Array.isArray(parsed.cells) && parsed.cells.length === 16) {
           state = {
             title: typeof parsed.title === 'string' ? parsed.title : 'MINI-BINGO',
-            pool: Array.isArray(parsed.pool) && parsed.pool.length >= 16 ? parsed.pool : [...parsed.cells],
+            color: typeof parsed.color === 'string' ? parsed.color : DEFAULT_COLOR,
+            pool: Array.isArray(parsed.pool) ? parsed.pool : [],
             cells: parsed.cells.slice(0, 16),
             marked: Array.isArray(parsed.marked) && parsed.marked.length === 16
               ? parsed.marked.map(Boolean)
               : Array(16).fill(false),
             updatedAt: parsed.updatedAt || Date.now()
           };
+          previousWinCount = getCompletedLines(state.marked).length;
           return;
         }
       }
@@ -948,9 +1486,25 @@
     return svg;
   }
 
+  function updateWinningHighlights(checkCelebration = false) {
+    const completedLines = getCompletedLines(state.marked);
+    const winningIndices = new Set(completedLines.flat());
+
+    const cellButtons = bingoGrid.querySelectorAll('.cell');
+    cellButtons.forEach((btn, idx) => {
+      btn.classList.toggle('bingo-line', winningIndices.has(idx));
+    });
+
+    if (checkCelebration && completedLines.length > previousWinCount) {
+      triggerBingoCelebration();
+    }
+    previousWinCount = completedLines.length;
+  }
+
   function renderCard(syncInputs = true) {
     const effectiveTitle = (state.title || '').trim() || 'MINI-BINGO';
     displayTitle.textContent = effectiveTitle;
+    applyCardColor(state.color || DEFAULT_COLOR);
 
     if (syncInputs) {
       titleInput.value = state.title;
@@ -961,12 +1515,13 @@
     bingoGrid.replaceChildren();
 
     state.cells.forEach((term, index) => {
+      const isEmpty = !term;
       const cellBtn = document.createElement('button');
       cellBtn.type = 'button';
-      cellBtn.className = 'cell' + (state.marked[index] ? ' marked' : '');
+      cellBtn.className = 'cell' + (isEmpty ? ' is-empty' : '') + (state.marked[index] && !isEmpty ? ' marked' : '');
       cellBtn.setAttribute('role', 'gridcell');
-      cellBtn.setAttribute('aria-pressed', state.marked[index] ? 'true' : 'false');
-      cellBtn.setAttribute('aria-label', `${term}${state.marked[index] ? ' (markiert)' : ''}`);
+      cellBtn.setAttribute('aria-pressed', state.marked[index] && !isEmpty ? 'true' : 'false');
+      cellBtn.setAttribute('aria-label', isEmpty ? 'Leeres Feld' : `${term}${state.marked[index] ? ' (markiert)' : ''}`);
 
       const labelSpan = document.createElement('span');
       labelSpan.className = 'cell-label';
@@ -976,15 +1531,19 @@
       cellBtn.appendChild(createHandDrawnXSvg());
 
       cellBtn.addEventListener('click', () => {
+        if (!term) return;
         state.marked[index] = !state.marked[index];
         cellBtn.classList.toggle('marked', state.marked[index]);
         cellBtn.setAttribute('aria-pressed', state.marked[index] ? 'true' : 'false');
         cellBtn.setAttribute('aria-label', `${term}${state.marked[index] ? ' (markiert)' : ''}`);
+        updateWinningHighlights(true);
         persistAndBroadcast();
       });
 
       bingoGrid.appendChild(cellBtn);
     });
+
+    updateWinningHighlights(false);
   }
 
   titleInput.addEventListener('input', () => {
@@ -996,11 +1555,11 @@
   termsInput.addEventListener('input', () => {
     updateTermCountBadge();
     const terms = parseTermsFromTextarea();
+    state.pool = terms;
     if (terms.length >= 16) {
       errorBox.textContent = '';
-      state.pool = terms;
-      persistAndBroadcast();
     }
+    persistAndBroadcast();
   });
 
   document.getElementById('shuffleBtn').addEventListener('click', () => {
@@ -1013,6 +1572,8 @@
     state.pool = terms;
     state.cells = shuffleArray(terms).slice(0, 16);
     state.marked = Array(16).fill(false);
+    previousWinCount = 0;
+    bingoBanner.classList.remove('visible');
     renderCard(false);
     persistAndBroadcast();
     showToast('Karte neu gemischt!');
@@ -1028,6 +1589,8 @@
     state.pool = terms;
     state.cells = terms.slice(0, 16);
     state.marked = Array(16).fill(false);
+    previousWinCount = 0;
+    bingoBanner.classList.remove('visible');
     renderCard(false);
     persistAndBroadcast();
     showToast('Begriffsliste übernommen!');
@@ -1035,6 +1598,8 @@
 
   document.getElementById('clearMarksBtn').addEventListener('click', () => {
     state.marked = Array(16).fill(false);
+    previousWinCount = 0;
+    bingoBanner.classList.remove('visible');
     renderCard(false);
     persistAndBroadcast();
     showToast('Alle X-Markierungen entfernt.');
@@ -1043,12 +1608,16 @@
   document.getElementById('resetDefaultBtn').addEventListener('click', () => {
     errorBox.textContent = '';
     state.title = 'MINI-BINGO';
+    state.color = DEFAULT_COLOR;
     state.pool = [...DEFAULT_TERMS];
     state.cells = [...DEFAULT_TERMS];
     state.marked = Array(16).fill(false);
+    previousWinCount = 0;
+    bingoBanner.classList.remove('visible');
+    presetSelect.value = 'builtin_dashcam';
     renderCard(true);
     persistAndBroadcast();
-    showToast('Standard-Begriffe wiederhergestellt.');
+    showToast('Standard-Begriffe geladen!');
   });
 
   document.getElementById('enterObsBtn').addEventListener('click', () => {
@@ -1059,29 +1628,30 @@
     setObsMode(false, true);
   });
 
-  document.getElementById('copyObsUrlBtn').addEventListener('click', () => {
-    let obsUrl = '';
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set('obs', '1');
-      obsUrl = url.toString();
-    } catch (e) {
-      obsUrl = window.location.href.split('?')[0] + '?obs=1';
-    }
-
+  function copyTextToClipboard(text, successMsg) {
     const tempInput = document.createElement('textarea');
-    tempInput.value = obsUrl;
+    tempInput.value = text;
     tempInput.style.position = 'fixed';
     tempInput.style.opacity = '0';
     document.body.appendChild(tempInput);
     tempInput.select();
     try {
       document.execCommand('copy');
-      showToast('OBS-Link (?obs=1) in Zwischenablage kopiert!');
+      showToast(successMsg);
     } catch (err) {
       showToast('Link konnte nicht kopiert werden.');
     }
     document.body.removeChild(tempInput);
+  }
+
+  document.getElementById('copyObsUrlBtn').addEventListener('click', () => {
+    const obsUrl = buildShareableUrl(true);
+    copyTextToClipboard(obsUrl, 'OBS-Link inkl. Kartendaten kopiert!');
+  });
+
+  document.getElementById('copyShareUrlBtn').addEventListener('click', () => {
+    const shareUrl = buildShareableUrl(false);
+    copyTextToClipboard(shareUrl, 'Karten-Link zum Teilen kopiert!');
   });
 
   if (channel) {
@@ -1107,11 +1677,12 @@
 
   // Initialisierung
   initTheme();
+  renderPresetDropdown();
   loadInitialState();
-  checkUrlObsMode();
+  checkUrlParams();
   renderCard(true);
+  syncAddressBarUrl();
 })();
 </script>
 </body>
 </html>
-
