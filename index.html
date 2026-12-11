@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OBS MINI-BINGO Overlay &amp; Steuerung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    color: #1f242c;
+    --bingo-red: #d11b1b;
+    --bingo-red-dark: #8a0e0e;
+    --bingo-text-red: #c92020;
+    --panel-bg: #ffffff;
+    --panel-border: #dfe4ea;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background-color: #eef1f5;
+    transition: background-color 0.2s ease;
+  }
+
+  /* =========================================================
+     OBS-MODUS: Vollständig transparenter Hintergrund, kein UI
+     ========================================================= */
+  html.obs-mode,
+  body.obs-mode {
+    background: transparent !important;
+    background-color: transparent !important;
+    overflow: hidden;
+  }
+
+  body.obs-mode .app-layout {
+    padding: 8px;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    grid-template-columns: 1fr;
+    max-width: none;
+  }
+
+  body.obs-mode .control-panel,
+  body.obs-mode .status-toast {
+    display: none !important;
+  }
+
+  body.obs-mode .stage-area {
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Diskreter Hover-Button im OBS-Modus oben rechts zur Rückkehr ins Menü */
+  .obs-exit-btn {
+    display: none;
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    z-index: 9999;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(20, 24, 30, 0.78);
+    color: #ffffff;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.15s ease;
+    backdrop-filter: blur(4px);
+  }
+
+  body.obs-mode .obs-exit-btn {
+    display: flex;
+  }
+
+  body.obs-mode:hover .obs-exit-btn,
+  .obs-exit-btn:focus-visible {
+    opacity: 1;
+  }
+
+  .obs-exit-btn:hover {
+    transform: scale(1.08);
+    background: rgba(209, 27, 27, 0.95);
+  }
+
+  /* =========================================================
+     KONFIGURATIONSMODUS LAYOUT
+     ========================================================= */
+  .app-layout {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 24px;
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .control-panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 6px 24px rgba(20, 28, 40, 0.06);
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .panel-header h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sync-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #157347;
+    background: #e6f4ea;
+    border: 1px solid #bce3c8;
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .sync-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #198754;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  .panel-sub {
+    margin: 0 0 18px;
+    font-size: 0.88rem;
+    color: #5b6472;
+    line-height: 1.4;
+  }
+
+  .field-group {
+    margin-bottom: 14px;
+  }
+
+  label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 650;
+    font-size: 0.88rem;
+    margin-bottom: 6px;
+    color: #27303d;
+  }
+
+  .badge-count {
+    font-weight: 600;
+    font-size: 0.78rem;
+    color: #5b6472;
+  }
+
+  input[type="text"],
+  textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 0.9rem;
+    color: #1f242c;
+    background: #ffffff;
+    border: 1px solid #cbd3dd;
+    border-radius: 10px;
+    padding: 10px 12px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  textarea {
+    min-height: 175px;
+    resize: vertical;
+    line-height: 1.42;
+  }
+
+  input[type="text"]:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--bingo-red);
+    box-shadow: 0 0 0 3px rgba(209, 27, 27, 0.14);
+  }
+
+  .hint {
+    font-size: 0.8rem;
+    color: #68717d;
+    margin-top: 5px;
+    line-height: 1.35;
+  }
+
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .btn-full {
+    grid-column: 1 / -1;
+  }
+
+  button.btn {
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 650;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+  }
+
+  button.btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn-primary {
+    background: var(--bingo-red);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(209, 27, 27, 0.24);
+  }
+
+  .btn-primary:hover {
+    background: #b51515;
+  }
+
+  .btn-obs {
+    background: #181c23;
+    color: #ffffff;
+    padding: 12px 14px;
+    font-size: 0.92rem;
+  }
+
+  .btn-obs:hover {
+    background: #2b323e;
+  }
+
+  .btn-secondary {
+    background: #edf0f5;
+    color: #25303f;
+  }
+
+  .btn-secondary:hover {
+    background: #e0e5ed;
+  }
+
+  .btn-outline {
+    background: #ffffff;
+    color: #25303f;
+    border: 1px solid #cbd3dd;
+  }
+
+  .btn-outline:hover {
+    background: #f7f9fc;
+  }
+
+  .obs-info-box {
+    margin-top: 16px;
+    padding: 12px;
+    border-radius: 10px;
+    background: #f8f9fb;
+    border: 1px solid #e2e7ee;
+    font-size: 0.81rem;
+    color: #46505e;
+    line-height: 1.45;
+  }
+
+  .obs-info-box strong {
+    color: #1f242c;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .obs-info-box code {
+    background: #e9edf3;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    color: #b51515;
+  }
+
+  #errorBox {
+    color: #b42318;
+    font-size: 0.84rem;
+    font-weight: 600;
+    margin-top: 10px;
+    min-height: 1.2em;
+  }
+
+  /* =========================================================
+     BÜHNE & MINI-BINGO KARTE (Exakt wie Referenzbild)
+     ========================================================= */
+  .stage-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 540px;
+    padding: 28px;
+    border-radius: 16px;
+    /* Schachbrett-Muster im Editor zur Visualisierung von Transparenz */
+    background-color: #ffffff;
+    background-image:
+      linear-gradient(45deg, #f2f4f7 25%, transparent 25%),
+      linear-gradient(-45deg, #f2f4f7 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #f2f4f7 75%),
+      linear-gradient(-45deg, transparent 75%, #f2f4f7 75%);
+    background-size: 24px 24px;
+    background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 6px 24px rgba(20, 28, 40, 0.05);
+  }
+
+  .stage-hint {
+    margin-top: 14px;
+    font-size: 0.83rem;
+    color: #5b6472;
+    background: rgba(255, 255, 255, 0.92);
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid #dfe4ea;
+  }
+
+  body.obs-mode .stage-hint {
+    display: none;
+  }
+
+  /* Die freigestellte MINI-BINGO Karte */
+  .bingo-card {
+    width: 100%;
+    max-width: 430px;
+    background-color: var(--bingo-red);
+    border: 4px solid var(--bingo-red);
+    border-bottom: 6px solid #2b0808;
+    border-radius: 4px;
+    padding: 10px 5px 5px 5px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.25);
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.obs-mode .bingo-card {
+    max-width: min(94vw, 82vh);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .card-header {
+    padding: 4px 6px 28px 6px;
+    text-align: center;
+  }
+
+  .card-header h2 {
+    margin: 0;
+    color: #ffffff;
+    font-weight: 300;
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    letter-spacing: 0.13em;
+    line-height: 1.08;
+    text-transform: uppercase;
+    word-break: break-word;
+  }
+
+  /* 4x4 Raster */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2.5px;
+    background-color: var(--bingo-red-dark);
+    border: 2.5px solid var(--bingo-red-dark);
+  }
+
+  .cell {
+    position: relative;
+    background-color: #ffffff;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6px 5px;
+    cursor: pointer;
+    overflow: hidden;
+    transition: background-color 0.12s ease;
+  }
+
+  .cell:hover {
+    background-color: #fff6f6;
+  }
+
+  .cell:focus-visible {
+    outline: 3px solid #181c23;
+    outline-offset: -3px;
+    z-index: 2;
+  }
+
+  .cell-label {
+    position: relative;
+    z-index: 1;
+    color: var(--bingo-text-red);
+    font-weight: 700;
+    font-size: clamp(0.78rem, 1.9vw, 0.96rem);
+    line-height: 1.16;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    hyphens: auto;
+    text-shadow:
+      -0.45px -0.45px 0 rgba(55, 10, 10, 0.58),
+       0.45px -0.45px 0 rgba(55, 10, 10, 0.58),
+      -0.45px  0.45px 0 rgba(55, 10, 10, 0.58),
+       0.45px  0.45px 0 rgba(55, 10, 10, 0.58);
+    transition: opacity 0.15s ease;
+  }
+
+  .cell.marked .cell-label {
+    opacity: 0.42;
+  }
+
+  /* Markantes, handgezeichnetes schwarzes X Overlay */
+  .x-mark {
+    position: absolute;
+    inset: 8%;
+    width: 84%;
+    height: 84%;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.65) rotate(-4deg);
+    transition: opacity 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+                transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+  }
+
+  .cell.marked .x-mark {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+
+  /* Toast-Benachrichtigung (ersetzt alert()) */
+  .status-toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #181c23;
+    color: #ffffff;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 1000;
+  }
+
+  .status-toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 900px) {
+    .app-layout {
+      grid-template-columns: 1fr;
+      padding: 14px;
+    }
+    .stage-area {
+      min-height: auto;
+      padding: 20px 14px;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Diskretes Zahnrad-Icon im OBS-Modus (erscheint nur beim Hovern oben rechts) -->
+  <button type="button" class="obs-exit-btn" id="exitObsBtn" title="OBS-Modus beenden &amp; Steuerung öffnen" aria-label="Steuerung öffnen">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+  </button>
+
+  <main class="app-layout">
+    <!-- Linkes Steuerungs-Panel -->
+    <section class="control-panel" aria-label="Bingo Steuerung">
+      <div class="panel-header">
+        <h1>🎲 OBS MINI-BINGO</h1>
+        <span class="sync-badge" title="Änderungen werden live zwischen Tabs und OBS synchronisiert">
+          <span class="sync-dot"></span> Live-Sync aktiv
+        </span>
+      </div>
+      <p class="panel-sub">
+        Klicke rechts auf ein Feld, um es mit einem schwarzen <strong>X</strong> zu markieren. Alle Änderungen werden automatisch gespeichert.
+      </p>
+
+      <div class="field-group">
+        <label for="cardTitleInput">Kartentitel</label>
+        <input type="text" id="cardTitleInput" maxlength="24" value="MINI-BINGO" placeholder="MINI-BINGO">
+      </div>
+
+      <div class="field-group">
+        <label for="termsInput">
+          <span>Begriffe (1 pro Zeile, mind. 16)</span>
+          <span class="badge-count" id="termCountBadge">16 Begriffe</span>
+        </label>
+        <textarea id="termsInput" spellcheck="false"></textarea>
+        <div class="hint">Die ersten 16 Begriffe bilden die Karte – oder klicke auf „Zufällig mischen“.</div>
+      </div>
+
+      <div id="errorBox" role="status" aria-live="polite"></div>
+
+      <div class="btn-grid">
+        <button type="button" class="btn btn-primary" id="shuffleBtn">
+          🔀 Zufällig mischen
+        </button>
+        <button type="button" class="btn btn-secondary" id="clearMarksBtn">
+          ✖ Alle X zurücksetzen
+        </button>
+        <button type="button" class="btn btn-outline" id="applyOrderBtn">
+          📋 Reihenfolge übernehmen
+        </button>
+        <button type="button" class="btn btn-outline" id="resetDefaultBtn">
+          ↺ Standard-Begriffe
+        </button>
+
+        <button type="button" class="btn btn-obs btn-full" id="enterObsBtn">
+          📺 OBS-Modus aktivieren (Steuerung ausblenden)
+        </button>
+
+        <button type="button" class="btn btn-outline" id="copyObsUrlBtn">
+          🔗 OBS-Link kopieren
+        </button>
+        <button type="button" class="btn btn-outline" id="exportHtmlBtn">
+          💾 HTML für OBS speichern
+        </button>
+      </div>
+
+      <div class="obs-info-box">
+        <strong>So bindest du die Karte in OBS Studio ein:</strong>
+        1. Klicke auf <b>„HTML für OBS speichern“</b> und lege die Datei lokal ab.<br>
+        2. Füge in OBS eine <b>Browser-Quelle</b> hinzu (Breite: <code>460</code>, Höhe: <code>540</code>).<br>
+        3. Aktiviere <i>„Lokale Datei“</i> und wähle die gespeicherte HTML-Datei aus (oder hänge <code>?obs=1</code> an deine URL an).<br>
+        4. Klicke in OBS auf <b>„Interagieren“</b>, um Felder live im Stream mit einem <b>X</b> abzuhaken!
+      </div>
+    </section>
+
+    <!-- Rechte Live-Bühne / Freigestellte Karte -->
+    <section class="stage-area" aria-label="Bingo Karte Vorschau">
+      <article class="bingo-card" id="bingoCard">
+        <header class="card-header">
+          <h2 id="displayTitle">MINI-BINGO</h2>
+        </header>
+        <div class="grid" id="bingoGrid" role="grid" aria-label="4 mal 4 Bingo Spielfeld">
+          <!-- 16 Kacheln werden per JavaScript gerendert -->
+        </div>
+      </article>
+      <div class="stage-hint">💡 Tipp: Klicke auf ein beliebiges Feld, um ein schwarzes X zu setzen oder zu entfernen.</div>
+    </section>
+  </main>
+
+  <div class="status-toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'obs_mini_bingo_state_v1';
+  const CHANNEL_NAME = 'obs_mini_bingo_sync_channel';
+
+  // Exakte 16 Begriffe aus dem Referenzbild als Standard-Vorbelegung
+  const DEFAULT_TERMS = [
+    'SCHNEE UND EIS',
+    'SPERRFLÄCHE',
+    'PERSON STEIGT AUS',
+    'JEMAND HILFT',
+    'LICHTHUPE',
+    'EIGENE SCHULD',
+    'SCHADENFREUDE',
+    'ABGEWÜRGT',
+    'AUF DER SCHIENE',
+    'UNFALL MIT 3+ AUTOS',
+    'ÜBERSCHLAG',
+    'ÜBER ROT',
+    'VOGEL',
+    'QUALM BEIM BREMSEN',
+    'ÜBERHOLT IN KURVE',
+    'WARNBLINKER'
+  ];
+
+  // Optionale eingebettete Konfiguration (wird beim HTML-Export befüllt)
+  const EMBEDDED_CONFIG = window.__EMBEDDED_BINGO_CONFIG__ || null;
+
+  // DOM-Referenzen
+  const titleInput = document.getElementById('cardTitleInput');
+  const termsInput = document.getElementById('termsInput');
+  const termCountBadge = document.getElementById('termCountBadge');
+  const displayTitle = document.getElementById('displayTitle');
+  const bingoGrid = document.getElementById('bingoGrid');
+  const errorBox = document.getElementById('errorBox');
+  const toastEl = document.getElementById('toast');
+
+  // BroadcastChannel für Echtzeit-Sync zwischen Steuerungs-Tab und OBS-Tab
+  const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+  // Anwendungszustand
+  let state = {
+    title: 'MINI-BINGO',
+    pool: [...DEFAULT_TERMS],
+    cells: [...DEFAULT_TERMS],
+    marked: Array(16).fill(false),
+    updatedAt: Date.now()
+  };
+
+  let toastTimer = null;
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.remove('show');
+    }, 2600);
+  }
+
+  // Prüft URL-Parameter ?obs=1 (oder ?obs=true)
+  function checkUrlObsMode() {
+    const params = new URLSearchParams(window.location.search);
+    const obsParam = params.get('obs');
+    if (obsParam === '1' || obsParam === 'true') {
+      setObsMode(true, false);
+    }
+  }
+
+  // Aktiviert oder deaktiviert den transparenten OBS-Modus
+  function setObsMode(enabled, updateUrl = true) {
+    document.documentElement.classList.toggle('obs-mode', enabled);
+    document.body.classList.toggle('obs-mode', enabled);
+
+    if (updateUrl && window.history && window.history.replaceState) {
+      try {
+        const url = new URL(window.location.href);
+        if (enabled) {
+          url.searchParams.set('obs', '1');
+        } else {
+          url.searchParams.delete('obs');
+        }
+        window.history.replaceState({}, '', url.toString());
+      } catch (e) {
+        // Ignorieren bei strengen file://-Restriktionen
+      }
+    }
+  }
+
+  // Hilfsfunktion: Eindeutige nicht-leere Zeilen aus Textarea extrahieren
+  function parseTermsFromTextarea() {
+    return [...new Set(
+      termsInput.value
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean)
+    )];
+  }
+
+  function updateTermCountBadge() {
+    const terms = parseTermsFromTextarea();
+    termCountBadge.textContent = `${terms.length} ${terms.length === 1 ? 'Begriff' : 'Begriffe'}`;
+    termCountBadge.style.color = terms.length < 16 ? '#b42318' : '#5b6472';
+  }
+
+  // Fisher-Yates-Shuffle
+  function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  // Zustand im localStorage speichern und an andere Tabs/OBS senden
+  function persistAndBroadcast() {
+    state.updatedAt = Date.now();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // Fallback falls localStorage blockiert ist
+    }
+    if (channel) {
+      channel.postMessage({ type: 'SYNC_STATE', state });
+    }
+  }
+
+  // Zustand aus localStorage oder eingebetteter Export-Config laden
+  function loadInitialState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.cells) && parsed.cells.length === 16) {
+          state = {
+            title: typeof parsed.title === 'string' ? parsed.title : 'MINI-BINGO',
+            pool: Array.isArray(parsed.pool) && parsed.pool.length >= 16 ? parsed.pool : [...parsed.cells],
+            cells: parsed.cells.slice(0, 16),
+            marked: Array.isArray(parsed.marked) && parsed.marked.length === 16
+              ? parsed.marked.map(Boolean)
+              : Array(16).fill(false),
+            updatedAt: parsed.updatedAt || Date.now()
+          };
+          return;
+        }
+      }
+    } catch (e) {
+      // Ignorieren
+    }
+
+    if (EMBEDDED_CONFIG && Array.isArray(EMBEDDED_CONFIG.cells) && EMBEDDED_CONFIG.cells.length === 16) {
+      state = {
+        title: EMBEDDED_CONFIG.title || 'MINI-BINGO',
+        pool: EMBEDDED_CONFIG.pool || [...EMBEDDED_CONFIG.cells],
+        cells: EMBEDDED_CONFIG.cells.slice(0, 16),
+        marked: Array.isArray(EMBEDDED_CONFIG.marked) ? EMBEDDED_CONFIG.marked.slice(0, 16) : Array(16).fill(false),
+        updatedAt: Date.now()
+      };
+    }
+  }
+
+  // Erzeugt ein markantes, handgezeichnet wirkendes schwarzes SVG-Kreuz (X)
+  function createHandDrawnXSvg() {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('class', 'x-mark');
+    svg.setAttribute('aria-hidden', 'true');
+
+    // Zwei leicht organische Pinsel-/Marker-Striche für ein authentisches X
+    const stroke1 = document.createElementNS(svgNS, 'path');
+    stroke1.setAttribute('d', 'M 14 16 Q 50 48 86 85');
+    stroke1.setAttribute('stroke', '#111111');
+    stroke1.setAttribute('stroke-width', '13.5');
+    stroke1.setAttribute('stroke-linecap', 'round');
+    stroke1.setAttribute('fill', 'none');
+
+    const stroke2 = document.createElementNS(svgNS, 'path');
+    stroke2.setAttribute('d', 'M 85 15 Q 49 51 15 86');
+    stroke2.setAttribute('stroke', '#111111');
+    stroke2.setAttribute('stroke-width', '13.5');
+    stroke2.setAttribute('stroke-linecap', 'round');
+    stroke2.setAttribute('fill', 'none');
+
+    svg.appendChild(stroke1);
+    svg.appendChild(stroke2);
+    return svg;
+  }
+
+  // Rendert die 4x4 Bingo-Karte und synchronisiert die Formularfelder
+  function renderCard(syncInputs = true) {
+    const effectiveTitle = (state.title || '').trim() || 'MINI-BINGO';
+    displayTitle.textContent = effectiveTitle;
+
+    if (syncInputs) {
+      titleInput.value = state.title;
+      termsInput.value = state.pool.join('\n');
+      updateTermCountBadge();
+    }
+
+    bingoGrid.replaceChildren();
+
+    state.cells.forEach((term, index) => {
+      const cellBtn = document.createElement('button');
+      cellBtn.type = 'button';
+      cellBtn.className = 'cell' + (state.marked[index] ? ' marked' : '');
+      cellBtn.setAttribute('role', 'gridcell');
+      cellBtn.setAttribute('aria-pressed', state.marked[index] ? 'true' : 'false');
+      cellBtn.setAttribute('aria-label', `${term}${state.marked[index] ? ' (markiert)' : ''}`);
+
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'cell-label';
+      labelSpan.textContent = term;
+
+      cellBtn.appendChild(labelSpan);
+      cellBtn.appendChild(createHandDrawnXSvg());
+
+      cellBtn.addEventListener('click', () => {
+        state.marked[index] = !state.marked[index];
+        cellBtn.classList.toggle('marked', state.marked[index]);
+        cellBtn.setAttribute('aria-pressed', state.marked[index] ? 'true' : 'false');
+        cellBtn.setAttribute('aria-label', `${term}${state.marked[index] ? ' (markiert)' : ''}`);
+        persistAndBroadcast();
+      });
+
+      bingoGrid.appendChild(cellBtn);
+    });
+  }
+
+  // Event-Listener: Titel live ändern
+  titleInput.addEventListener('input', () => {
+    state.title = titleInput.value;
+    displayTitle.textContent = state.title.trim() || 'MINI-BINGO';
+    persistAndBroadcast();
+  });
+
+  // Event-Listener: Begriffe live prüfen
+  termsInput.addEventListener('input', () => {
+    updateTermCountBadge();
+    const terms = parseTermsFromTextarea();
+    if (terms.length >= 16) {
+      errorBox.textContent = '';
+      state.pool = terms;
+      persistAndBroadcast();
+    }
+  });
+
+  // Button: Zufällig mischen (wählt 16 zufällige Begriffe und setzt X zurück)
+  document.getElementById('shuffleBtn').addEventListener('click', () => {
+    const terms = parseTermsFromTextarea();
+    if (terms.length < 16) {
+      errorBox.textContent = `Bitte gib mindestens 16 unterschiedliche Begriffe ein (aktuell: ${terms.length}).`;
+      return;
+    }
+    errorBox.textContent = '';
+    state.pool = terms;
+    state.cells = shuffleArray(terms).slice(0, 16);
+    state.marked = Array(16).fill(false);
+    renderCard(false);
+    persistAndBroadcast();
+    showToast('Karte neu gemischt!');
+  });
+
+  // Button: Reihenfolge 1:1 übernehmen (erste 16 Begriffe der Liste)
+  document.getElementById('applyOrderBtn').addEventListener('click', () => {
+    const terms = parseTermsFromTextarea();
+    if (terms.length < 16) {
+      errorBox.textContent = `Bitte gib mindestens 16 unterschiedliche Begriffe ein (aktuell: ${terms.length}).`;
+      return;
+    }
+    errorBox.textContent = '';
+    state.pool = terms;
+    state.cells = terms.slice(0, 16);
+    state.marked = Array(16).fill(false);
+    renderCard(false);
+    persistAndBroadcast();
+    showToast('Begriffsliste übernommen!');
+  });
+
+  // Button: Alle X zurücksetzen
+  document.getElementById('clearMarksBtn').addEventListener('click', () => {
+    state.marked = Array(16).fill(false);
+    renderCard(false);
+    persistAndBroadcast();
+    showToast('Alle X-Markierungen entfernt.');
+  });
+
+  // Button: Standard-Begriffe wiederherstellen
+  document.getElementById('resetDefaultBtn').addEventListener('click', () => {
+    errorBox.textContent = '';
+    state.title = 'MINI-BINGO';
+    state.pool = [...DEFAULT_TERMS];
+    state.cells = [...DEFAULT_TERMS];
+    state.marked = Array(16).fill(false);
+    renderCard(true);
+    persistAndBroadcast();
+    showToast('Standard-Begriffe wiederhergestellt.');
+  });
+
+  // OBS-Modus ein/aus
+  document.getElementById('enterObsBtn').addEventListener('click', () => {
+    setObsMode(true, true);
+  });
+
+  document.getElementById('exitObsBtn').addEventListener('click', () => {
+    setObsMode(false, true);
+  });
+
+  // OBS-Link mit ?obs=1 in Zwischenablage kopieren (mittels execCommand Fallback)
+  document.getElementById('copyObsUrlBtn').addEventListener('click', () => {
+    let obsUrl = '';
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('obs', '1');
+      obsUrl = url.toString();
+    } catch (e) {
+      obsUrl = window.location.href.split('?')[0] + '?obs=1';
+    }
+
+    const tempInput = document.createElement('textarea');
+    tempInput.value = obsUrl;
+    tempInput.style.position = 'fixed';
+    tempInput.style.opacity = '0';
+    document.body.appendChild(tempInput);
+    tempInput.select();
+    try {
+      document.execCommand('copy');
+      showToast('OBS-Link (?obs=1) in Zwischenablage kopiert!');
+    } catch (err) {
+      showToast('Link konnte nicht kopiert werden.');
+    }
+    document.body.removeChild(tempInput);
+  });
+
+  // Standalone-HTML-Datei herunterladen (startet direkt im OBS-Modus mit aktueller Karte)
+  document.getElementById('exportHtmlBtn').addEventListener('click', () => {
+    const terms = parseTermsFromTextarea();
+    if (terms.length >= 16) {
+      state.pool = terms;
+    }
+
+    const exportPayload = JSON.stringify({
+      title: (state.title || '').trim() || 'MINI-BINGO',
+      pool: state.pool,
+      cells: state.cells,
+      marked: state.marked
+    });
+
+    // Klon des aktuellen Dokuments erzeugen und im OBS-Modus vorkonfigurieren
+    const docClone = document.documentElement.cloneNode(true);
+    docClone.classList.add('obs-mode');
+    const bodyClone = docClone.querySelector('body');
+    if (bodyClone) {
+      bodyClone.classList.add('obs-mode');
+    }
+
+    // Eingebettete Konfiguration in <head> einfügen
+    const configScript = document.createElement('script');
+    configScript.textContent = `window.__EMBEDDED_BINGO_CONFIG__ = ${exportPayload};`;
+    docClone.querySelector('head').prepend(configScript);
+
+    const htmlString = '<!doctype html>\n' + docClone.outerHTML;
+    const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+    const downloadUrl = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = downloadUrl;
+    a.download = 'obs_mini_bingo_overlay.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
+
+    showToast('OBS-Overlay HTML-Datei heruntergeladen!');
+  });
+
+  // Echtzeit-Synchronisation empfangen (BroadcastChannel + storage-Event)
+  if (channel) {
+    channel.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'SYNC_STATE' && event.data.state) {
+        state = event.data.state;
+        renderCard(true);
+      }
+    });
+  }
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY && event.newValue) {
+      try {
+        const incoming = JSON.parse(event.newValue);
+        if (incoming && Array.isArray(incoming.cells) && incoming.cells.length === 16) {
+          state = incoming;
+          renderCard(true);
+        }
+      } catch (e) {
+        // Ignorieren
+      }
+    }
+  });
+
+  // Initialisierung
+  loadInitialState();
+  checkUrlObsMode();
+  renderCard(true);
+})();
+</script>
+</body>
+</html>
