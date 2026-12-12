@@ -1,6 +1,6 @@
-# 🎲 OBS MINI-BINGO Overlay & Steuerung
+# MINI-BINGO Overlay mit Steuerung
 
-Ein interaktives, browserbasiertes Bingo-Overlay für Livestreams (OBS Studio, Streamlabs etc.) mit integrierter Echtzeit-Fernsteuerung über Browser oder Smartphone – komplett ohne Backend-Server.
+Ein interaktives, browserbasiertes Bingo-Overlay für Livestreams (OBS Studio, Streamlabs etc.) mit integrierter Echtzeit-Fernsteuerung über Browser oder Smartphone.
 
 ##  Hauptfunktionen & Features
 
