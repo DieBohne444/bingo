@@ -74,8 +74,6 @@
     background-color: var(--bg-page);
     color: var(--text-main);
     transition: background-color 0.2s ease, color 0.2s ease;
-    -webkit-user-select: none;
-    user-select: none;
   }
 
   input, textarea, select {
@@ -654,7 +652,6 @@
     border-radius: 4px;
     padding: 10px 5px 5px 5px;
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
-    user-select: none;
     display: flex;
     flex-direction: column;
     transition: background-color 0.2s ease, border-color 0.2s ease, max-width 0.2s ease;
@@ -1023,47 +1020,16 @@
 (function () {
   'use strict';
 
-  // =========================================================
-  // SCHUTZ GEGEN EINFACHES KOPIEREN / QUELLTEXT-ANZEIGE
-  // =========================================================
-  document.addEventListener('contextmenu', (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
-    e.preventDefault();
-  });
-
-  document.addEventListener('keydown', (e) => {
-    const key = e.key.toLowerCase();
-    const isInput = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
-
-    if (
-      e.key === 'F12' ||
-      (e.ctrlKey && e.shiftKey && (key === 'i' || key === 'j' || key === 'c')) ||
-      (e.ctrlKey && (key === 'u' || key === 's')) ||
-      (e.metaKey && e.altKey && (key === 'i' || key === 'j' || key === 'u')) ||
-      (e.metaKey && key === 's')
-    ) {
-      e.preventDefault();
-      return false;
-    }
-
-    if (!isInput && (e.ctrlKey || e.metaKey) && (key === 'c' || key === 'a' || key === 'x')) {
-      e.preventDefault();
-      return false;
-    }
-  });
-
-  document.addEventListener('copy', (e) => {
-    const isInput = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
-    if (!isInput) {
-      e.preventDefault();
-    }
-  });
+  // Kein künstlicher Kopierschutz: Browser-Shortcuts, Kontextmenü und
+  // Textauswahl bleiben verfügbar. Der ausgelieferte Quellcode ist ohnehin
+  // öffentlich und kann durch JavaScript nicht zuverlässig verborgen werden.
 
   // =========================================================
   // KONSTANTEN & STANDARDWERTE
   // =========================================================
   const STORAGE_KEY = 'obs_mini_bingo_state_v5';
   const ROOM_STORAGE_KEY = 'obs_mini_bingo_room_id_v1';
+  const CONTROL_TOKEN_STORAGE_KEY = 'obs_mini_bingo_control_token_v1';
   const PRESETS_STORAGE_KEY = 'obs_mini_bingo_presets_v1';
   const THEME_STORAGE_KEY = 'obs_mini_bingo_theme_v1';
   const CHANNEL_NAME = 'obs_mini_bingo_sync_channel_v5';
@@ -1194,6 +1160,7 @@
   let previousWinCount = 0;
   let bannerTimeout = null;
   let roomId = '';
+  let controlToken = '';
   let isObsMode = false;
 
   // =========================================================
@@ -1302,6 +1269,29 @@
     return generated;
   }
 
+  // Zufälliges Link-Geheimnis: nur der Steuerlink enthält dieses Bearer-Token.
+  function getOrCreateControlToken() {
+    const params = new URLSearchParams(window.location.search);
+    const supplied = params.get('control');
+    if (supplied && /^[a-f0-9]{64}$/i.test(supplied)) return supplied;
+
+    const storageKey = CONTROL_TOKEN_STORAGE_KEY + '_' + roomId;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved && /^[a-f0-9]{64}$/i.test(saved)) return saved;
+    } catch (e) {}
+
+    const bytes = new Uint8Array(32);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    const token = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    try { localStorage.setItem(storageKey, token); } catch (e) {}
+    return token;
+  }
+
   function updateSyncStatusUI() {
     const count = activeConnections.size;
     if (count > 0) {
@@ -1327,11 +1317,27 @@
     });
   }
 
+  function isValidIncomingState(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+    const size = raw.gridSize === 5 ? 5 : raw.gridSize === 4 ? 4 : 0;
+    if (!size) return false;
+    const total = getTotalCellCount(size);
+    if (!Array.isArray(raw.cells) || raw.cells.length !== total) return false;
+    if (!raw.cells.every((v) => typeof v === 'string' && v.length <= 100)) return false;
+    if (!Array.isArray(raw.marked) || raw.marked.length !== total || !raw.marked.every((v) => typeof v === 'boolean')) return false;
+    if (!Array.isArray(raw.pool) || raw.pool.length > 200 || !raw.pool.every((v) => typeof v === 'string' && v.length <= 100)) return false;
+    if (typeof raw.title !== 'string' || raw.title.length > 80) return false;
+    if (typeof raw.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(raw.color)) return false;
+    if (raw.fontSize !== null && (typeof raw.fontSize !== 'number' || raw.fontSize < 8 || raw.fontSize > 36)) return false;
+    if (raw.updatedAt !== undefined && (!Number.isFinite(raw.updatedAt) || raw.updatedAt < 0)) return false;
+    return true;
+  }
+
   function normalizeIncomingState(raw) {
     const size = raw.gridSize === 5 ? 5 : 4;
     const total = getTotalCellCount(size);
     const cells = Array.isArray(raw.cells) && raw.cells.length === total
-      ? raw.cells.slice(0, total)
+      ? raw.cells.slice(0, total).map((v) => typeof v === 'string' ? v.slice(0, 100) : '')
       : Array(total).fill('');
     const marked = Array.isArray(raw.marked) && raw.marked.length === total
       ? raw.marked.map(Boolean)
@@ -1345,17 +1351,17 @@
     return {
       gridSize: size,
       fontSize: (typeof raw.fontSize === 'number' && raw.fontSize >= 8 && raw.fontSize <= 36) ? raw.fontSize : null,
-      title: typeof raw.title === 'string' ? raw.title : 'MINI-BINGO',
-      color: typeof raw.color === 'string' ? raw.color : DEFAULT_COLOR,
-      pool: Array.isArray(raw.pool) ? raw.pool : [],
+      title: typeof raw.title === 'string' ? raw.title.slice(0, 80) : 'MINI-BINGO',
+      color: typeof raw.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.color) ? raw.color : DEFAULT_COLOR,
+      pool: Array.isArray(raw.pool) ? raw.pool.filter((v) => typeof v === 'string').slice(0, 200).map((v) => v.slice(0, 100)) : [],
       cells,
       marked,
-      updatedAt: raw.updatedAt || Date.now()
+      updatedAt: Number.isFinite(raw.updatedAt) ? raw.updatedAt : Date.now()
     };
   }
 
   function applyIncomingState(incomingState) {
-    if (!incomingState || !Array.isArray(incomingState.cells)) return;
+    if (!isValidIncomingState(incomingState)) return;
     if (incomingState.updatedAt && state.updatedAt && incomingState.updatedAt <= state.updatedAt) return;
 
     const oldWins = getCompletedLines(state.marked, state.gridSize).length;
@@ -1372,18 +1378,36 @@
 
   function registerConnection(conn) {
     if (!conn) return;
+    const isRoomHost = !isObsMode && peer && peer.id === PEER_PREFIX + roomId;
+    let authorized = !isRoomHost;
 
     conn.on('open', () => {
+      if (isRoomHost) {
+        const metadata = conn.metadata || {};
+        authorized = metadata.role === 'viewer' ||
+          (metadata.role === 'controller' && typeof metadata.token === 'string' && metadata.token === controlToken);
+        if (!authorized) { conn.close(); return; }
+      }
       activeConnections.set(conn.peer, conn);
       updateSyncStatusUI();
-      sendStateToPeer(conn);
+      if (isRoomHost) {
+        sendStateToPeer(conn);
+      } else if (conn.open) {
+        try { conn.send({ type: 'REQUEST_STATE' }); } catch (e) {}
+      }
     });
 
     conn.on('data', (data) => {
-      if (!data || typeof data !== 'object') return;
-      if (data.type === 'REQUEST_STATE') {
-        sendStateToPeer(conn);
-      } else if (data.type === 'SYNC_STATE' && data.state) {
+      if (!authorized || !data || typeof data !== 'object') return;
+      if (isRoomHost) {
+        const metadata = conn.metadata || {};
+        if (data.type === 'REQUEST_STATE') {
+          sendStateToPeer(conn);
+        } else if (data.type === 'SYNC_STATE' && metadata.role === 'controller' &&
+                   metadata.token === controlToken && isValidIncomingState(data.state)) {
+          applyIncomingState(data.state);
+        }
+      } else if (data.type === 'SYNC_STATE' && isValidIncomingState(data.state)) {
         applyIncomingState(data.state);
       }
     });
@@ -1391,9 +1415,7 @@
     conn.on('close', () => {
       activeConnections.delete(conn.peer);
       updateSyncStatusUI();
-      if (isObsMode) {
-        scheduleObsReconnect();
-      }
+      if (isObsMode) scheduleObsReconnect();
     });
 
     conn.on('error', () => {
@@ -1416,13 +1438,10 @@
     const hostPeerId = PEER_PREFIX + roomId;
     if (peer.id === hostPeerId) return;
 
-    const conn = peer.connect(hostPeerId, { reliable: true });
+    const role = isObsMode ? 'viewer' : 'controller';
+    const metadata = isObsMode ? { role } : { role, token: controlToken };
+    const conn = peer.connect(hostPeerId, { reliable: true, metadata });
     registerConnection(conn);
-    conn.on('open', () => {
-      try {
-        conn.send({ type: 'REQUEST_STATE' });
-      } catch (e) {}
-    });
   }
 
   function initPeerSync() {
@@ -1750,8 +1769,10 @@
       url.searchParams.set('room', roomId);
       if (obsEnabled) {
         url.searchParams.set('obs', '1');
+        url.searchParams.delete('control');
       } else {
         url.searchParams.delete('obs');
+        url.searchParams.set('control', controlToken);
       }
       if (encoded) {
         url.searchParams.set('c', encoded);
@@ -1848,7 +1869,7 @@
     if (!found) return;
 
     errorBox.textContent = '';
-    const size = found.gridSize === 5 ? 5 : state.gridSize;
+    const size = found.gridSize === 5 ? 5 : 4;
     state.gridSize = size;
     state.fontSize = typeof found.fontSize === 'number' ? found.fontSize : null;
     state.title = found.title || 'MINI-BINGO';
@@ -2280,6 +2301,7 @@
 
   // Initialisierung
   roomId = getOrCreateRoomId();
+  controlToken = getOrCreateControlToken();
   initTheme();
   renderPresetDropdown();
   loadInitialState();
