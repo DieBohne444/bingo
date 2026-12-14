@@ -1,4 +1,4 @@
-# BOHNES MINI-BINGO
+# OBS MINI-BINGO
 
 Ein kleines, browserbasiertes Bingo für Livestreams. Erstelle eine Bingo-Karte mit eigenen Begriffen, binde sie transparent in **OBS Studio** ein und steuere sie bequem vom PC oder Smartphone.
 
