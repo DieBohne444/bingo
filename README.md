@@ -70,12 +70,3 @@ Die Vorlagen werden im **lokalen Speicher deines Browsers** abgelegt. Sie stehen
 - **Vorlage fehlt auf einem anderen Gerät:** Vorlagen werden lokal im jeweiligen Browser gespeichert und nicht zwischen Geräten synchronisiert.
 - **PeerJS-Verbindung kommt nicht zustande:** Die Live-Synchronisation benötigt eine Internetverbindung und den Zugriff auf die eingebundene PeerJS-/Verbindungsinfrastruktur.
 
-## Technik
-
-BOHNES MINI-BINGO ist eine kleine statische Web-Anwendung mit HTML, CSS und JavaScript. Die Seite wird ohne eigenes Backend über GitHub Pages bereitgestellt. Für die geräteübergreifende Live-Synchronisation kommt [PeerJS](https://peerjs.com/) zum Einsatz.
-
-Der normale Kartenbetrieb und die lokalen Vorlagen benötigen kein Benutzerkonto. Die Live-Synchronisation zwischen Geräten ist dagegen auf eine funktionierende Internetverbindung angewiesen.
-
----
-
-Ein kleines Hobby-Projekt für den Stream – viel Spaß beim BINGO! 🎉
