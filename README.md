@@ -1,32 +1,81 @@
-# MINI-BINGO Overlay mit Steuerung
+# BOHNES MINI-BINGO
 
-Ein interaktives, browserbasiertes Bingo-Overlay für Livestreams (OBS Studio, Streamlabs etc.) mit integrierter Echtzeit-Fernsteuerung über Browser oder Smartphone.
+Ein kleines, browserbasiertes Bingo für Livestreams. Erstelle eine Bingo-Karte mit eigenen Begriffen, binde sie transparent in **OBS Studio** ein und steuere sie bequem vom PC oder Smartphone.
 
-##  Hauptfunktionen & Features
+**Direkt starten:** [bingo.diebohne444.de](https://bingo.diebohne444.de)
 
-### OBS-Integration & Live-Synchronisation
-* **Nahtloser OBS-Modus:** Blendet das gesamte Steuerungsmenü aus und schaltet den Hintergrund vollständig transparent – ideal als OBS-Browser-Quelle.
-* **Echtzeit-Sync:** Änderungen an der Karte (Klicks, Mischen, Titel, Farbe, Schriftgröße) werden sofort über WebRTC (PeerJS) an OBS übertragen – auch geräteübergreifend (z. B. Steuerung per Smartphone am Stream-PC).
-* **Teilbare URL-States:** Kartentitel, Begriffe, Spielfeldgröße, Schriftgröße, Farbe und Raum-ID werden direkt in den generierten OBS- und Fernsteuerungs-Links kodiert.
-* **Diskretes OBS-Menü:** Im OBS-Modus erscheint beim Hovern in der oberen rechten Ecke ein kleines Zahnrad-Symbol, um bei Bedarf direkt ins Konfigurationsmenü zurückzukehren.
+## Das kann MINI-BINGO
 
-### Spielfeld & Gameplay
-* **Flexible Spielfeldgröße (4×4 & 5×5):** Wechsel per Klick zwischen einem klassischen **4×4-Raster** (16 Begriffe, 10 Gewinnlinien) und einem **5×5-Raster** (24 Begriffe + Joker, 12 Gewinnlinien).
-* **Automatischer Joker (5×5-Modus):** Das mittlere Feld wird im 5×5-Modus automatisch als **★ JOKER ★** festgelegt und zählt unsichtbar als abgehakt, ohne durch ein X verdeckt zu werden.
-* **X-Markierungen:** Anklickbare Felder werden mit einem animierten, schwarzen X markiert.
-* **Automatische Bingo-Erkennung:** Erkennt Reihen, Spalten und Diagonalen automatisch, hebt Gewinnlinien farblich hervor und löst Konfetti sowie dynamische Banner (*BINGO!*, *DOPPEL-BINGO!*, *FULL HOUSE!*) aus.
+- **Zwei Spielfeldgrößen:** 4×4 oder 5×5.
+- **Joker im 5×5-Modus:** Das mittlere Feld zählt automatisch als erfüllt.
+- **Eigene Begriffe und Titel:** Begriffe zeilenweise eintragen, Duplikate werden herausgefiltert.
+- **Karte mischen oder Reihenfolge übernehmen:** Erzeuge eine zufällige Karte oder verwende die Reihenfolge deiner Liste.
+- **Bingo-Erkennung:** Reihen, Spalten und Diagonalen werden erkannt und hervorgehoben. Bei mehreren Treffern gibt es passende Banner und Konfetti.
+- **Design anpassen:** Verschiedene Farb-Themes, eigene Farbe und einstellbare Schriftgröße.
+- **Vorlagen:** Eigene Bingo-Vorlagen im Browser speichern, laden und löschen.
+- **Darkmode und Lightmode:** Für das Steuerungsmenü.
+- **Fernsteuerung:** Die Karte lässt sich live von einem zweiten Gerät aus bedienen.
 
-### Anpassung & Verwaltung
-* **Custom Schriftgröße:** Stufenlose Anpassung der Wortgröße auf den Kacheln per Schieberegler oder direkter Pixel-Eingabe (`8px`–`36px`) inklusive *Auto*-Reset.
-* **Individuelles Farb-Design:** 6 vordefinierte Farb-Themes (Rot, Lila, Blau, Grün, Gold, Carbon) sowie ein freier Farbwähler inklusive automatischer Schattierungsberechnung für Rahmen und Text.
-* **Eigener Kartentitel & Begriffspool:** Frei wählbarer Kartentitel und eigene Begriffslisten (1 Begriff pro Zeile) mit automatischer Duplikat-Filterung und Live-Zähler.
-* **Vorlagen-System (Presets):** Speichern, Laden und Löschen eigener Bingo-Vorlagen im lokalen Browser-Speicher (`localStorage`), inkl. integrierter Dashcam-/Verkehrs-Standardvorlage.
-* **Darkmode & Lightmode:** Umschaltbare Benutzeroberfläche für das Steuerungs-Panel mit automatischer Erkennung der Systemeinstellung.
+## Schnellstart
 
-### Einbindung in OBS Studio
+1. Öffne [bingo.diebohne444.de](https://bingo.diebohne444.de).
+2. Wähle **4×4** oder **5×5**.
+3. Passe Titel, Begriffe und Design an.
+4. Klicke auf **„Zufällig mischen“** oder **„Begriffsliste übernehmen“**.
+5. Markiere während des Streams die passenden Felder einfach per Klick.
 
-1. Öffne die `index.html` im Browser (oder über GitHub Pages).
-2. Passe Titel, Spielfeldgröße, Farbe und Begriffe an und klicke auf **„Zufällig mischen“**.
-3. Klicke auf **„🔗 OBS-Link kopieren“**.
-4. Füge in OBS Studio eine neue **Browser-Quelle** hinzu, füge den kopierten Link ein und stelle die Größe auf **Breite: `520`**, **Höhe: `600`**.
-5. Sobald die Statusanzeige im Browser auf **„OBS / Gerät live“** springt, ist die Live-Verbindung aktiv.
+Du brauchst keine Installation und kein Benutzerkonto. Das MINI-BINGO läuft direkt im Browser.
+
+## Einbindung in OBS Studio
+
+1. Richte deine Bingo-Karte im Browser ein.
+2. Klicke auf **„OBS-Link kopieren“**.
+3. Öffne OBS Studio und füge eine neue **Browser-Quelle** hinzu.
+4. Füge den kopierten OBS-Link als URL ein.
+5. Als Startgröße kannst du **520 × 600 Pixel** verwenden. Passe Breite und Höhe bei Bedarf an dein Szenenlayout an.
+
+Der OBS-Link öffnet die Karte im Overlay-Modus: Das Steuerungsmenü wird ausgeblendet und der Hintergrund ist transparent. So kannst du die Karte über dein Stream-Bild legen.
+
+Die Karte bleibt mit der Steuerungsseite synchronisiert. Änderungen wie Markierungen, Mischen, Titel oder Design werden übertragen, solange die Verbindung besteht.
+
+## Fernsteuerung per Smartphone oder Zweitgerät
+
+Du kannst die Karte auf dem Stream-PC in OBS anzeigen lassen und sie gleichzeitig von einem anderen Gerät steuern:
+
+1. Öffne MINI-BINGO auf dem Gerät, mit dem du die Karte verwalten möchtest.
+2. Richte deine Karte ein.
+3. Klicke auf **„Fernsteuerungs-Link kopieren“**.
+4. Sende diesen Link an dein Smartphone oder öffne ihn dort.
+5. Lass den OBS-Link in deiner OBS-Browser-Quelle geöffnet.
+
+Markierungen und Änderungen werden über die Live-Verbindung zwischen den Geräten synchronisiert. Beide Geräte benötigen eine Internetverbindung.
+
+### Wichtig: Links nicht verwechseln
+
+- **OBS-Link:** Für die Browser-Quelle in OBS. Er zeigt die Karte im Overlay-Modus und ist zum Anzeigen gedacht.
+- **Fernsteuerungs-Link:** Für dein Steuerungsgerät. Er enthält einen geheimen Zugriffsschlüssel und ermöglicht die Bedienung der Karte.
+
+Behandle den Fernsteuerungs-Link wie ein Passwort und teile ihn nur mit Personen, denen du die Steuerung anvertrauen möchtest. Wer den Link besitzt, kann die Bingo-Karte beeinflussen.
+
+## Vorlagen und gespeicherte Einstellungen
+
+Eigene Vorlagen kannst du über das Vorlagen-Menü speichern, laden und löschen. Sie enthalten unter anderem Titel, Begriffe, Spielfeldgröße, Farbe und Schriftgröße.
+
+Die Vorlagen werden im **lokalen Speicher deines Browsers** abgelegt. Sie stehen deshalb nicht automatisch auf anderen Geräten oder in einem anderen Browser zur Verfügung.
+
+## Wenn etwas nicht funktioniert
+
+- **OBS zeigt keine aktuelle Karte:** Prüfe, ob der OBS-Link verwendet wird und die Browser-Quelle geladen ist.
+- **Fernsteuerung synchronisiert nicht:** Prüfe die Internetverbindung auf beiden Geräten und lade die Seiten gegebenenfalls neu.
+- **Vorlage fehlt auf einem anderen Gerät:** Vorlagen werden lokal im jeweiligen Browser gespeichert und nicht zwischen Geräten synchronisiert.
+- **PeerJS-Verbindung kommt nicht zustande:** Die Live-Synchronisation benötigt eine Internetverbindung und den Zugriff auf die eingebundene PeerJS-/Verbindungsinfrastruktur.
+
+## Technik
+
+BOHNES MINI-BINGO ist eine kleine statische Web-Anwendung mit HTML, CSS und JavaScript. Die Seite wird ohne eigenes Backend über GitHub Pages bereitgestellt. Für die geräteübergreifende Live-Synchronisation kommt [PeerJS](https://peerjs.com/) zum Einsatz.
+
+Der normale Kartenbetrieb und die lokalen Vorlagen benötigen kein Benutzerkonto. Die Live-Synchronisation zwischen Geräten ist dagegen auf eine funktionierende Internetverbindung angewiesen.
+
+---
+
+Ein kleines Hobby-Projekt für den Stream – viel Spaß beim BINGO! 🎉
